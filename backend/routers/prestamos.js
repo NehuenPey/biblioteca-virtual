@@ -602,5 +602,111 @@ router.patch(
     }
   },
 );
+// PATCH /api/prestamos/:id/rechazar
+// Rechaza una solicitud de préstamo (ADMIN).
+router.patch(
+  "/:id/rechazar",
+  verificarToken,
+  verificarRol("ADMIN"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      if (!id || !id.trim()) {
+        return res.status(400).json({
+          error: "El ID del préstamo es obligatorio.",
+        });
+      }
+
+      const prestamo = await prisma.$transaction(
+        async (tx) => {
+          const existente = await tx.loan.findUnique({
+            where: { id },
+          });
+
+          if (!existente) {
+            throw new Error("PRESTAMO_NO_EXISTE");
+          }
+
+          if (existente.estado !== "PENDING") {
+            throw new Error("ESTADO_INVALIDO");
+          }
+
+          const actualizado = await tx.loan.updateMany({
+            where: {
+              id,
+              estado: "PENDING",
+            },
+            data: {
+              estado: "REJECTED",
+            },
+          });
+
+          if (actualizado.count !== 1) {
+            throw new Error("PRESTAMO_MODIFICADO");
+          }
+
+          return await tx.loan.findUnique({
+            where: { id },
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  nombre: true,
+                  apellido: true,
+                  email: true,
+                },
+              },
+              bookCopy: {
+                include: {
+                  book: true,
+                },
+              },
+            },
+          });
+        },
+        {
+          isolationLevel: "Serializable",
+        },
+      );
+
+      return res.status(200).json({
+        mensaje: "Solicitud de préstamo rechazada correctamente.",
+        prestamo,
+      });
+    } catch (error) {
+      if (error.message === "PRESTAMO_NO_EXISTE") {
+        return res.status(404).json({
+          error: "El préstamo solicitado no existe.",
+        });
+      }
+
+      if (error.message === "ESTADO_INVALIDO") {
+        return res.status(409).json({
+          error: "Solo se pueden rechazar solicitudes pendientes.",
+        });
+      }
+
+      if (error.message === "PRESTAMO_MODIFICADO") {
+        return res.status(409).json({
+          error: "El préstamo fue modificado. Intentá nuevamente.",
+        });
+      }
+
+      if (error.code === "P2034") {
+        return res.status(409).json({
+          error:
+            "El préstamo fue modificado simultáneamente. Intentá nuevamente.",
+        });
+      }
+
+      console.error("Error al rechazar préstamo:", error);
+
+      return res.status(500).json({
+        error: "Error interno al rechazar la solicitud.",
+      });
+    }
+  },
+);
 
 module.exports = router;
