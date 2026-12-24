@@ -32,6 +32,7 @@ app.use(logger);
 app.use(express.json());
 
 app.use("/assets", express.static(path.join(__dirname, "../assets")));
+app.use(express.static(path.join(__dirname, "..")));
 app.use("/api/libros", librosRouter);
 app.use("/api", ejemplaresRouter);
 app.use("/api/auth", authRouter);
