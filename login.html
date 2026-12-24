@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Iniciá sesión en Papiro, tu biblioteca virtual.">
+    <title>Iniciar sesión | Papiro</title>
+    <link rel="stylesheet" href="./assets/css/papiro.css">
+    <link rel="stylesheet" href="./assets/css/auth.css">
+</head>
+
+<body>
+    <header class="header">
+        <nav class="navegacion">
+            <a href="index.html" class="logo">
+                <span class="logo-nombre">papiro</span>
+                <span class="logo-descripcion">Biblioteca virtual</span>
+            </a>
+
+            <a href="catalogo.html" class="contador">
+                Explorar catálogo
+            </a>
+        </nav>
+    </header>
+
+    <main class="auth-main">
+        <section class="auth-contenedor">
+            <div class="auth-presentacion">
+                <div>
+                    <a href="index.html" class="auth-marca">papiro</a>
+                    <span class="etiqueta">Tu espacio de lectura</span>
+                    <h1>Los libros te están esperando.</h1>
+                    <p>
+                        Accedé a tu cuenta para solicitar préstamos,
+                        consultar tus libros y descubrir nuevas historias.
+                    </p>
+                </div>
+
+                <div class="auth-detalle">
+                    Un mundo de historias por descubrir
+                </div>
+            </div>
+
+            <div class="auth-formulario-contenedor">
+                <h2>Bienvenido de nuevo</h2>
+                <p class="auth-descripcion">
+                    Ingresá tus datos para continuar.
+                </p>
+
+                <form id="formulario-login" class="auth-formulario" novalidate>
+                    <div class="auth-campo">
+                        <label for="email">Correo electrónico</label>
+                        <input type="email" id="email" name="email" placeholder="tu@email.com" autocomplete="email"
+                            required>
+                    </div>
+
+                    <div class="auth-campo">
+                        <label for="password">Contraseña</label>
+                        <input type="password" id="password" name="password" placeholder="Ingresá tu contraseña"
+                            autocomplete="current-password" required>
+                    </div>
+
+                    <p id="mensaje-auth" class="auth-mensaje" role="status" aria-live="polite"></p>
+
+                    <button type="submit" class="auth-boton" id="boton-login">
+                        Iniciar sesión
+                    </button>
+                </form>
+
+                <p class="auth-enlace">
+                    ¿Todavía no tenés una cuenta?
+                    <a href="registro.html">Registrate</a>
+                </p>
+
+                <p class="auth-volver">
+                    <a href="index.html">Volver al inicio</a>
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-contenido">
+            <div>
+                <span class="footer-logo">papiro.</span>
+                <p>Biblioteca virtual</p>
+            </div>
+            <p>Un espacio para descubrir nuevas historias.</p>
+        </div>
+    </footer>
+</body>
+<script src="./assets/js/auth.js"></script>
+
+</html>

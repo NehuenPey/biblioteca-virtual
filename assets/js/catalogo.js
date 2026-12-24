@@ -33,18 +33,21 @@ function leerEstadoURL() {
 
   buscadorLibros.value = parametros.get(PARAMETROS_URL.busqueda) || "";
   filtroGenero.value = parametros.get(PARAMETROS_URL.genero) || "";
+
   filtroDisponibilidad.value = ["disponible", "prestado"].includes(
-    parametros.get(PARAMETROS_URL.disponibilidad)
+    parametros.get(PARAMETROS_URL.disponibilidad),
   )
     ? parametros.get(PARAMETROS_URL.disponibilidad)
     : "";
 
   const ordenURL = parametros.get(PARAMETROS_URL.orden);
+
   ordenCatalogo.value = ORDENES_VALIDOS.includes(ordenURL)
     ? ordenURL
     : "titulo-asc";
 
   const paginaURL = Number.parseInt(parametros.get(PARAMETROS_URL.pagina), 10);
+
   paginaActual = Number.isInteger(paginaURL) && paginaURL > 0 ? paginaURL : 1;
 }
 
@@ -54,20 +57,25 @@ function actualizarURL() {
   if (buscadorLibros.value.trim()) {
     parametros.set(PARAMETROS_URL.busqueda, buscadorLibros.value.trim());
   }
+
   if (filtroGenero.value) {
     parametros.set(PARAMETROS_URL.genero, filtroGenero.value);
   }
+
   if (filtroDisponibilidad.value) {
     parametros.set(PARAMETROS_URL.disponibilidad, filtroDisponibilidad.value);
   }
+
   if (ordenCatalogo.value !== "titulo-asc") {
     parametros.set(PARAMETROS_URL.orden, ordenCatalogo.value);
   }
+
   if (paginaActual > 1) {
     parametros.set(PARAMETROS_URL.pagina, String(paginaActual));
   }
 
   const query = parametros.toString();
+
   const nuevaURL = query
     ? `${window.location.pathname}?${query}`
     : window.location.pathname;
@@ -80,32 +88,21 @@ function aplicarEstadoURL() {
 
   // Si el género de la URL ya no existe en el catálogo, se descarta.
   const existeGenero = [...filtroGenero.options].some(
-    (opcion) => opcion.value === filtroGenero.value
+    (opcion) => opcion.value === filtroGenero.value,
   );
-  if (!existeGenero) filtroGenero.value = "";
+
+  if (!existeGenero) {
+    filtroGenero.value = "";
+  }
 
   librosFiltrados = obtenerLibrosFiltrados();
+
   const totalPaginas = Math.ceil(librosFiltrados.length / LIBROS_POR_PAGINA);
-  paginaActual = totalPaginas
-    ? Math.min(paginaActual, totalPaginas)
-    : 1;
+
+  paginaActual = totalPaginas ? Math.min(paginaActual, totalPaginas) : 1;
 
   renderizarLibros();
   actualizarURL();
-}
-
-function escaparHTML(valor = "") {
-  return String(valor).replace(/[&<>"']/g, (caracter) => {
-    const entidades = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;",
-    };
-
-    return entidades[caracter];
-  });
 }
 
 function normalizarTexto(valor = "") {
@@ -117,25 +114,38 @@ function normalizarTexto(valor = "") {
 }
 
 function mostrarEstado(mensaje, tipo = "info") {
-  contenedorLibros.innerHTML = "";
   const estado = document.createElement("p");
-  estado.className = `estado-carga estado-${tipo}`;
+
+  estado.classList.add("estado-carga", `estado-${tipo}`);
   estado.textContent = mensaje;
-  contenedorLibros.appendChild(estado);
+
+  contenedorLibros.replaceChildren(estado);
 }
 
 function cargarOpcionesGenero(listaLibros) {
-  const generos = [...new Set(listaLibros.map((libro) => libro.genero).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b, "es"));
+  const generos = [
+    ...new Set(listaLibros.map((libro) => libro.genero).filter(Boolean)),
+  ].sort((a, b) => a.localeCompare(b, "es"));
 
-  filtroGenero.innerHTML = '<option value="">Todos los géneros</option>';
+  const opcionPredeterminada = document.createElement("option");
+
+  opcionPredeterminada.value = "";
+  opcionPredeterminada.textContent = "Todos los géneros";
+
+  const fragmento = document.createDocumentFragment();
+
+  fragmento.appendChild(opcionPredeterminada);
 
   generos.forEach((genero) => {
     const opcion = document.createElement("option");
+
     opcion.value = genero;
     opcion.textContent = genero;
-    filtroGenero.appendChild(opcion);
+
+    fragmento.appendChild(opcion);
   });
+
+  filtroGenero.replaceChildren(fragmento);
 }
 
 function obtenerLibrosFiltrados() {
@@ -182,42 +192,80 @@ function ordenarLibros(lista) {
 
 function crearTarjetaLibro(libro) {
   const tarjeta = document.createElement("article");
-  tarjeta.className = "tarjeta-libro";
+  tarjeta.classList.add("tarjeta-libro");
 
-  const disponibilidad = libro.disponible
-    ? '<span class="disponible">Disponible</span>'
-    : '<span class="prestado">No disponible</span>';
+  // Enlace principal
+  const enlace = document.createElement("a");
 
-  tarjeta.innerHTML = `
-    <a href="libro.html?id=${encodeURIComponent(libro.id)}" class="tarjeta-enlace">
-      <div class="portada-libro">
-        <img
-          src="${escaparHTML(libro.portada)}"
-          alt="Portada de ${escaparHTML(libro.titulo)}"
-          loading="lazy"
-        >
-      </div>
-      <div class="informacion-libro">
-        <h2>${escaparHTML(libro.titulo)}</h2>
-        <p class="autor">${escaparHTML(libro.autor)}</p>
-        <p class="genero">${escaparHTML(libro.genero)}</p>
-        ${disponibilidad}
-      </div>
-    </a>
-  `;
+  enlace.href = `libro.html?id=${encodeURIComponent(libro.id)}`;
+  enlace.classList.add("tarjeta-enlace");
+
+  // Portada
+  const contenedorPortada = document.createElement("div");
+  contenedorPortada.classList.add("portada-libro");
+
+  const imagen = document.createElement("img");
+
+  if (
+    typeof libro.portada === "string" &&
+    libro.portada.startsWith("/assets/img/")
+  ) {
+    imagen.src = libro.portada;
+  }
+
+  imagen.alt = `Portada de ${libro.titulo || "libro"}`;
+  imagen.loading = "lazy";
+
+  contenedorPortada.appendChild(imagen);
+
+  // Información
+  const informacion = document.createElement("div");
+  informacion.classList.add("informacion-libro");
+
+  const titulo = document.createElement("h2");
+  titulo.textContent = libro.titulo ?? "";
+
+  const autor = document.createElement("p");
+  autor.classList.add("autor");
+  autor.textContent = libro.autor ?? "";
+
+  const genero = document.createElement("p");
+  genero.classList.add("genero");
+  genero.textContent = libro.genero ?? "";
+
+  const estado = document.createElement("span");
+
+  if (libro.disponible) {
+    estado.classList.add("disponible");
+    estado.textContent = "Disponible";
+  } else {
+    estado.classList.add("prestado");
+    estado.textContent = "No disponible";
+  }
+
+  informacion.append(titulo, autor, genero, estado);
+
+  enlace.append(contenedorPortada, informacion);
+  tarjeta.appendChild(enlace);
 
   return tarjeta;
 }
 
 function renderizarLibros() {
   const totalResultados = librosFiltrados.length;
+
   const totalPaginas = Math.ceil(totalResultados / LIBROS_POR_PAGINA);
 
   if (totalResultados === 0) {
-    mostrarEstado("No encontramos libros con esos criterios. Probá modificar o limpiar los filtros.");
+    mostrarEstado(
+      "No encontramos libros con esos criterios. Probá modificar o limpiar los filtros.",
+    );
+
     resumenResultados.textContent = "No hay resultados para mostrar.";
+
     paginacion.hidden = true;
-    paginacion.innerHTML = "";
+    paginacion.replaceChildren();
+
     return;
   }
 
@@ -226,23 +274,33 @@ function renderizarLibros() {
   }
 
   const inicio = (paginaActual - 1) * LIBROS_POR_PAGINA;
-  const librosPagina = librosFiltrados.slice(inicio, inicio + LIBROS_POR_PAGINA);
 
-  contenedorLibros.innerHTML = "";
+  const librosPagina = librosFiltrados.slice(
+    inicio,
+    inicio + LIBROS_POR_PAGINA,
+  );
+
+  const fragmento = document.createDocumentFragment();
+
   librosPagina.forEach((libro) => {
-    contenedorLibros.appendChild(crearTarjetaLibro(libro));
+    fragmento.appendChild(crearTarjetaLibro(libro));
   });
 
+  contenedorLibros.replaceChildren(fragmento);
+
   const desde = inicio + 1;
+
   const hasta = Math.min(inicio + LIBROS_POR_PAGINA, totalResultados);
-  resumenResultados.textContent =
-    `Mostrando ${desde}–${hasta} de ${totalResultados} ${totalResultados === 1 ? "libro" : "libros"}`;
+
+  resumenResultados.textContent = `Mostrando ${desde}–${hasta} de ${totalResultados} ${
+    totalResultados === 1 ? "libro" : "libros"
+  }`;
 
   renderizarPaginacion(totalPaginas);
 }
 
 function renderizarPaginacion(totalPaginas) {
-  paginacion.innerHTML = "";
+  paginacion.replaceChildren();
 
   if (totalPaginas <= 1) {
     paginacion.hidden = true;
@@ -251,37 +309,64 @@ function renderizarPaginacion(totalPaginas) {
 
   paginacion.hidden = false;
 
-  const crearBoton = (texto, pagina, etiqueta, deshabilitado = false, activo = false) => {
+  const crearBoton = (
+    texto,
+    pagina,
+    etiqueta,
+    deshabilitado = false,
+    activo = false,
+  ) => {
     const boton = document.createElement("button");
+
     boton.type = "button";
     boton.className = activo ? "pagina-boton activo" : "pagina-boton";
+
     boton.textContent = texto;
     boton.setAttribute("aria-label", etiqueta);
-    if (activo) boton.setAttribute("aria-current", "page");
+
+    if (activo) {
+      boton.setAttribute("aria-current", "page");
+    }
+
     boton.disabled = deshabilitado;
+
     boton.addEventListener("click", () => {
       paginaActual = pagina;
+
       renderizarLibros();
       actualizarURL();
-      paginacion.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      paginacion.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
     });
+
     return boton;
   };
 
   const agregarSeparador = () => {
     const separador = document.createElement("span");
+
     separador.className = "pagina-separador";
     separador.textContent = "…";
     separador.setAttribute("aria-hidden", "true");
+
     paginacion.appendChild(separador);
   };
 
   paginacion.appendChild(
-    crearBoton("Anterior", paginaActual - 1, "Ir a la página anterior", paginaActual === 1)
+    crearBoton(
+      "Anterior",
+      paginaActual - 1,
+      "Ir a la página anterior",
+      paginaActual === 1,
+    ),
   );
 
   // Siempre muestra primera y última, más la página actual y sus vecinas.
   const paginasVisibles = [];
+
   for (let pagina = 1; pagina <= totalPaginas; pagina += 1) {
     if (
       pagina === 1 ||
@@ -293,25 +378,40 @@ function renderizarPaginacion(totalPaginas) {
   }
 
   let paginaAnterior = 0;
+
   paginasVisibles.forEach((pagina) => {
     if (paginaAnterior && pagina - paginaAnterior > 1) {
       agregarSeparador();
     }
 
     paginacion.appendChild(
-      crearBoton(String(pagina), pagina, `Ir a la página ${pagina}`, false, pagina === paginaActual)
+      crearBoton(
+        String(pagina),
+        pagina,
+        `Ir a la página ${pagina}`,
+        false,
+        pagina === paginaActual,
+      ),
     );
+
     paginaAnterior = pagina;
   });
 
   paginacion.appendChild(
-    crearBoton("Siguiente", paginaActual + 1, "Ir a la página siguiente", paginaActual === totalPaginas)
+    crearBoton(
+      "Siguiente",
+      paginaActual + 1,
+      "Ir a la página siguiente",
+      paginaActual === totalPaginas,
+    ),
   );
 }
 
 function aplicarFiltros() {
   paginaActual = 1;
+
   librosFiltrados = obtenerLibrosFiltrados();
+
   renderizarLibros();
   actualizarURL();
 }
@@ -321,7 +421,9 @@ function limpiarFiltros() {
   filtroGenero.value = "";
   filtroDisponibilidad.value = "";
   ordenCatalogo.value = "titulo-asc";
+
   aplicarFiltros();
+
   buscadorLibros.focus();
 }
 
@@ -337,18 +439,25 @@ window.addEventListener("popstate", () => {
 
 async function iniciarCatalogo() {
   mostrarEstado("Cargando catálogo...");
+
   resumenResultados.textContent = "Cargando libros...";
 
   try {
     const librosCargados = await cargarLibros();
+
     totalLibros.textContent = librosCargados.length;
+
     cargarOpcionesGenero(librosCargados);
+
     aplicarEstadoURL();
   } catch (error) {
     console.error("Error al iniciar el catálogo:", error);
+
     mostrarErrorCarga(contenedorLibros);
+
     resumenResultados.textContent = "No se pudo obtener el catálogo.";
     totalLibros.textContent = "—";
+
     paginacion.hidden = true;
   }
 }

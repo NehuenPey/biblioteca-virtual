@@ -8,6 +8,7 @@
     <title>Contacto | Papiro</title>
 
     <link rel="stylesheet" href="./assets/css/papiro.css">
+    <link rel="stylesheet" href="./assets/css/auth.css">
 </head>
 
 <body>
@@ -57,18 +58,31 @@
 
             </ul>
 
+            <form id="buscador-global" class="buscador-global" action="catalogo.html" method="GET" role="search">
 
-            <a href="prestamos.html" class="contador">
+                <input type="search" id="busqueda-global" name="q" placeholder="Buscar libros, autores..."
+                    aria-label="Buscar libros, autores, géneros o ISBN" autocomplete="off">
 
-                <span>
-                    Mis préstamos
-                </span>
+                <button type="submit" aria-label="Buscar">
+                    <span aria-hidden="true">⌕</span>
+                </button>
 
-                <strong id="contador-prestamos">
-                    0
-                </strong>
+            </form>
 
-            </a>
+            <div class="navegacion-derecha">
+
+                <a href="prestamos.html" class="contador">
+                    <span>Mis préstamos</span>
+                    <strong id="contador-prestamos">0</strong>
+                </a>
+
+                <div id="auth-nav" class="auth-nav">
+                    <a href="login.html" class="auth-nav-ingresar">
+                        Ingresar
+                    </a>
+                </div>
+
+            </div>
 
         </nav>
 
@@ -275,7 +289,10 @@
 
 
     <script src="./assets/js/reservas.js"></script>
+    <script src="./assets/js/libros.js"></script>
+    <script src="./assets/js/buscador-global.js"></script>
     <script src="./assets/js/contacto.js"></script>
+    <script src="./assets/js/auth.js"></script>
 
 </body>
 

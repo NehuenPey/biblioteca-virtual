@@ -1,26 +1,69 @@
+
 const CLAVE_RESERVAS = "bibliotecaReservas";
 
 function obtenerReservas() {
-  const reservasGuardadas = localStorage.getItem(CLAVE_RESERVAS);
+  try {
+    const reservasGuardadas = localStorage.getItem(CLAVE_RESERVAS);
 
-  if (!reservasGuardadas) {
+    if (!reservasGuardadas) {
+      return [];
+    }
+
+    const reservas = JSON.parse(reservasGuardadas);
+
+    if (!Array.isArray(reservas)) {
+      localStorage.removeItem(CLAVE_RESERVAS);
+      return [];
+    }
+
+    return [
+      ...new Set(
+        reservas.filter(
+          (id) => typeof id === "string" && id.trim() !== ""
+        )
+      ),
+    ];
+  } catch (error) {
+    console.warn(
+      "Las reservas guardadas estaban dañadas. Se restablecerá el almacenamiento."
+    );
+
+    try {
+      localStorage.removeItem(CLAVE_RESERVAS);
+    } catch (errorAlmacenamiento) {
+      console.error(
+        "No se pudieron limpiar las reservas:",
+        errorAlmacenamiento
+      );
+    }
+
     return [];
   }
-
-  return JSON.parse(reservasGuardadas);
 }
 
 function guardarReservas(reservas) {
-  localStorage.setItem(CLAVE_RESERVAS, JSON.stringify(reservas));
+  try {
+    localStorage.setItem(
+      CLAVE_RESERVAS,
+      JSON.stringify(reservas)
+    );
+
+    return true;
+  } catch (error) {
+    console.error("No se pudieron guardar las reservas:", error);
+    return false;
+  }
 }
 
 function estaReservado(idLibro) {
-  const reservas = obtenerReservas();
-
-  return reservas.includes(idLibro);
+  return obtenerReservas().includes(idLibro);
 }
 
 function reservarLibro(idLibro) {
+  if (typeof idLibro !== "string" || idLibro.trim() === "") {
+    return false;
+  }
+
   const reservas = obtenerReservas();
 
   if (reservas.includes(idLibro)) {
@@ -29,19 +72,17 @@ function reservarLibro(idLibro) {
 
   reservas.push(idLibro);
 
-  guardarReservas(reservas);
-
-  return true;
+  return guardarReservas(reservas);
 }
 
 function cancelarReserva(idLibro) {
   const reservas = obtenerReservas();
 
-  const nuevasReservas = reservas.filter((id) => id !== idLibro);
+  const nuevasReservas = reservas.filter(
+    (id) => id !== idLibro
+  );
 
-  guardarReservas(nuevasReservas);
-
-  return true;
+  return guardarReservas(nuevasReservas);
 }
 
 function obtenerCantidadReservas() {

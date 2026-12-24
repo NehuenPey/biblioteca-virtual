@@ -12,45 +12,49 @@ const prestamosRouter = require("./routers/prestamos");
 const app = express();
 const PORT = process.env.PORT || 4000;
 
-// Permite que el frontend servido por Live Server consulte la API.
-app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, PATCH, DELETE, OPTIONS",
-  );
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-
-  if (req.method === "OPTIONS") {
-    return res.sendStatus(204);
-  }
-
-  next();
-});
-
 app.use(logger);
 app.use(express.json());
 
+// Archivos estáticos: únicamente recursos públicos.
 app.use("/assets", express.static(path.join(__dirname, "../assets")));
-app.use(express.static(path.join(__dirname, "..")));
+
+// Rutas de la API.
 app.use("/api/libros", librosRouter);
 app.use("/api", ejemplaresRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/prestamos", prestamosRouter);
 
+// Páginas públicas permitidas.
+const FRONTEND_PAGES = [
+  "index.html",
+  "catalogo.html",
+  "libro.html",
+  "prestamos.html",
+  "contacto.html",
+  "login.html",
+  "registro.html",
+];
+
 app.get("/", (req, res) => {
-  res.json({
-    mensaje: "API de Biblioteca Virtual Papiro",
-    endpoints: ["/api/libros", "/api/libros/:id"],
-  });
+  res.sendFile(path.join(__dirname, "../index.html"));
 });
 
+app.get("/:page", (req, res, next) => {
+  if (!FRONTEND_PAGES.includes(req.params.page)) {
+    return next();
+  }
+
+  res.sendFile(path.join(__dirname, "..", req.params.page));
+});
+
+// Ruta no encontrada.
 app.use((req, res) => {
   res.status(404).json({
     error: "Ruta no encontrada",
   });
 });
 
+// Manejo centralizado de errores.
 app.use((err, req, res, next) => {
   console.error(err);
 

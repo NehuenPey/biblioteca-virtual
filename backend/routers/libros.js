@@ -1,5 +1,7 @@
 const express = require("express");
 const prisma = require("../src/config/database");
+const verificarToken = require("../middlewares/verificarToken");
+const verificarRol = require("../middlewares/verificarRol");
 
 const router = express.Router();
 
@@ -66,7 +68,7 @@ router.get("/:id", async (req, res) => {
   res.json(formatearLibro(libro));
 });
 
-router.post("/", async (req, res) => {
+router.post("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
   const {
     titulo,
     autor,
@@ -139,7 +141,7 @@ router.post("/", async (req, res) => {
   }
 });
 
-router.put("/:id", async (req, res) => {
+router.put("/:id", verificarToken, verificarRol("ADMIN"), async (req, res) => {
   const { id } = req.params;
 
   const camposPermitidos = [
@@ -257,7 +259,7 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", verificarToken, verificarRol("ADMIN"), async (req, res) => {
   const { id } = req.params;
 
   try {

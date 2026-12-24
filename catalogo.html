@@ -4,9 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Explorá el catálogo de Papiro, encontrá libros por título, autor o género y consultá su disponibilidad.">
+    <meta name="description"
+        content="Explorá el catálogo de Papiro, encontrá libros por título, autor o género y consultá su disponibilidad.">
     <title>Catálogo | Papiro</title>
     <link rel="stylesheet" href="./assets/css/papiro.css">
+    <link rel="stylesheet" href="./assets/css/auth.css">
 </head>
 
 <body>
@@ -24,10 +26,31 @@
                 <li><a href="contacto.html">Contacto</a></li>
             </ul>
 
-            <a href="prestamos.html" class="contador">
-                <span>Mis préstamos</span>
-                <strong id="contador-prestamos">0</strong>
-            </a>
+            <form id="buscador-global" class="buscador-global" action="catalogo.html" method="GET" role="search">
+
+                <input type="search" id="busqueda-global" name="q" placeholder="Buscar libros, autores..."
+                    aria-label="Buscar libros, autores, géneros o ISBN" autocomplete="off">
+
+                <button type="submit" aria-label="Buscar">
+                    <span aria-hidden="true">⌕</span>
+                </button>
+
+            </form>
+
+            <div class="navegacion-derecha">
+
+                <a href="prestamos.html" class="contador">
+                    <span>Mis préstamos</span>
+                    <strong id="contador-prestamos">0</strong>
+                </a>
+
+                <div id="auth-nav" class="auth-nav">
+                    <a href="login.html" class="auth-nav-ingresar">
+                        Ingresar
+                    </a>
+                </div>
+
+            </div>
         </nav>
     </header>
 
@@ -50,13 +73,8 @@
                 <label for="buscador-libros">¿Qué estás buscando?</label>
                 <div class="contenedor-buscador">
                     <span class="icono-busqueda" aria-hidden="true">⌕</span>
-                    <input
-                        type="search"
-                        id="buscador-libros"
-                        placeholder="Buscar por título o autor..."
-                        autocomplete="off"
-                        aria-describedby="ayuda-busqueda"
-                    >
+                    <input type="search" id="buscador-libros" placeholder="Buscar por título o autor..."
+                        autocomplete="off" aria-describedby="ayuda-busqueda">
                 </div>
                 <p class="ayuda-busqueda" id="ayuda-busqueda">También podés buscar por género o ISBN.</p>
             </div>
@@ -117,7 +135,10 @@
     </footer>
 
     <script src="./assets/js/libros.js"></script>
+    <script src="./assets/js/buscador-global.js"></script>
     <script src="./assets/js/reservas.js"></script>
     <script src="./assets/js/catalogo.js"></script>
+    <script src="./assets/js/auth.js"></script>
 </body>
+
 </html>

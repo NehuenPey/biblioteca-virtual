@@ -42,13 +42,11 @@ router.post("/", verificarToken, verificarRol("READER"), async (req, res) => {
         });
 
         if (!ejemplar) {
-          const error = new Error("EJEMPLAR_NO_EXISTE");
-          throw error;
+          throw new Error("EJEMPLAR_NO_EXISTE");
         }
 
         if (ejemplar.estado !== "AVAILABLE") {
-          const error = new Error("EJEMPLAR_NO_DISPONIBLE");
-          throw error;
+          throw new Error("EJEMPLAR_NO_DISPONIBLE");
         }
 
         const prestamoExistente = await tx.loan.findFirst({
@@ -61,8 +59,7 @@ router.post("/", verificarToken, verificarRol("READER"), async (req, res) => {
         });
 
         if (prestamoExistente) {
-          const error = new Error("EJEMPLAR_CON_SOLICITUD_ABIERTA");
-          throw error;
+          throw new Error("EJEMPLAR_CON_SOLICITUD_ABIERTA");
         }
 
         return await tx.loan.create({
@@ -107,6 +104,13 @@ router.post("/", verificarToken, verificarRol("READER"), async (req, res) => {
       error.message === "EJEMPLAR_NO_DISPONIBLE" ||
       error.message === "EJEMPLAR_CON_SOLICITUD_ABIERTA"
     ) {
+      return res.status(409).json({
+        error: "El ejemplar no está disponible para una nueva solicitud.",
+      });
+    }
+
+    // El índice único impide solicitudes abiertas duplicadas.
+    if (error.code === "P2002") {
       return res.status(409).json({
         error: "El ejemplar no está disponible para una nueva solicitud.",
       });
@@ -174,6 +178,7 @@ router.get(
     }
   },
 );
+
 // GET /api/prestamos
 // Consulta todos los préstamos de la biblioteca (ADMIN).
 router.get("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
@@ -237,48 +242,64 @@ router.patch(
         });
       }
 
-      const prestamo = await prisma.$transaction(async (tx) => {
-        const existente = await tx.loan.findUnique({
-          where: { id },
-          include: {
-            bookCopy: true,
-          },
-        });
+      const prestamo = await prisma.$transaction(
+        async (tx) => {
+          const existente = await tx.loan.findUnique({
+            where: { id },
+            include: {
+              bookCopy: true,
+            },
+          });
 
-        if (!existente) {
-          throw new Error("PRESTAMO_NO_EXISTE");
-        }
+          if (!existente) {
+            throw new Error("PRESTAMO_NO_EXISTE");
+          }
 
-        if (existente.estado !== "PENDING") {
-          throw new Error("ESTADO_INVALIDO");
-        }
+          if (existente.estado !== "PENDING") {
+            throw new Error("ESTADO_INVALIDO");
+          }
 
-        if (existente.bookCopy.estado !== "AVAILABLE") {
-          throw new Error("EJEMPLAR_NO_DISPONIBLE");
-        }
+          if (existente.bookCopy.estado !== "AVAILABLE") {
+            throw new Error("EJEMPLAR_NO_DISPONIBLE");
+          }
 
-        return await tx.loan.update({
-          where: { id },
-          data: {
-            estado: "APPROVED",
-          },
-          include: {
-            user: {
-              select: {
-                id: true,
-                nombre: true,
-                apellido: true,
-                email: true,
+          const prestamoActualizado = await tx.loan.updateMany({
+            where: {
+              id,
+              estado: "PENDING",
+            },
+            data: {
+              estado: "APPROVED",
+            },
+          });
+
+          if (prestamoActualizado.count !== 1) {
+            throw new Error("PRESTAMO_MODIFICADO");
+          }
+
+          return await tx.loan.findUnique({
+            where: { id },
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  nombre: true,
+                  apellido: true,
+                  email: true,
+                },
+              },
+              bookCopy: {
+                include: {
+                  book: true,
+                },
               },
             },
-            bookCopy: {
-              include: {
-                book: true,
-              },
-            },
-          },
-        });
-      });
+          });
+        },
+        {
+          isolationLevel: "Serializable",
+        },
+      );
 
       return res.status(200).json({
         mensaje: "Solicitud de préstamo aprobada correctamente.",
@@ -294,6 +315,12 @@ router.patch(
       if (error.message === "ESTADO_INVALIDO") {
         return res.status(409).json({
           error: "Solo se pueden aprobar solicitudes pendientes.",
+        });
+      }
+
+      if (error.message === "PRESTAMO_MODIFICADO") {
+        return res.status(409).json({
+          error: "El préstamo fue modificado. Intentá nuevamente.",
         });
       }
 
@@ -464,6 +491,7 @@ router.patch(
     }
   },
 );
+
 // PATCH /api/prestamos/:id/devolver
 // Registra la devolución de un ejemplar (ADMIN).
 router.patch(
@@ -602,6 +630,7 @@ router.patch(
     }
   },
 );
+
 // PATCH /api/prestamos/:id/rechazar
 // Rechaza una solicitud de préstamo (ADMIN).
 router.patch(
