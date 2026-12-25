@@ -37,9 +37,13 @@ async function obtenerPerfil() {
       },
     });
 
-    if (!respuesta.ok) {
+    if (respuesta.status === 401 || respuesta.status === 403) {
       cerrarSesion();
       return null;
+    }
+
+    if (!respuesta.ok) {
+      throw new Error(`La API de autenticación respondió con estado ${respuesta.status}.`);
     }
 
     const datos = await respuesta.json();
