@@ -201,12 +201,58 @@ function configurarFormularioRegistro() {
     }
   });
 }
+async function actualizarContadorPrestamos(usuario) {
+  const contador = document.getElementById("contador-prestamos");
+
+  if (!contador) return;
+
+  contador.textContent = "0";
+
+  if (!usuario || usuario.role !== "READER") return;
+
+  const token = obtenerToken();
+
+  if (!token) return;
+
+  try {
+    const respuesta = await fetch("/api/prestamos/mis-prestamos", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (respuesta.status === 401) {
+      cerrarSesion();
+      return;
+    }
+
+    if (!respuesta.ok) return;
+
+    const datos = await respuesta.json();
+
+    if (!Array.isArray(datos.prestamos)) {
+      throw new Error("La respuesta de préstamos no es válida.");
+    }
+
+    const estadosVigentes = ["PENDING", "APPROVED", "ACTIVE", "OVERDUE"];
+    const cantidad = datos.prestamos.filter((prestamo) =>
+      estadosVigentes.includes(prestamo.estado),
+    ).length;
+
+    contador.textContent = String(cantidad);
+  } catch (error) {
+    console.error("No se pudo actualizar el contador de préstamos:", error);
+  }
+}
+
 async function actualizarNavegacionAuth() {
+  const usuario = await obtenerPerfil();
+
+  await actualizarContadorPrestamos(usuario);
+
   const contenedor = document.getElementById("auth-nav");
 
   if (!contenedor) return;
-
-  const usuario = await obtenerPerfil();
 
   contenedor.replaceChildren();
 
