@@ -61,7 +61,7 @@ function crearDatoAdmin(etiqueta, valor) {
 function crearBotonAccion(texto, clase, accion) {
   const boton = crearElementoAdmin("button", clase, texto);
   boton.type = "button";
-  boton.addEventListener("click", accion);
+  boton.addEventListener("click", () => accion(boton));
   return boton;
 }
 
@@ -103,7 +103,7 @@ function crearTarjetaPrestamoAdmin(prestamo) {
   if (prestamo.estado === "APPROVED") {
     acciones.appendChild(
       crearBotonAccion("Registrar entrega", "admin-boton-principal", () =>
-        ejecutarAccionAdmin(prestamo.id, "entregar"),
+        ejecutarAccionAdmin(prestamo.id, "entregar", boton),
       ),
     );
   }
@@ -111,7 +111,7 @@ function crearTarjetaPrestamoAdmin(prestamo) {
   if (prestamo.estado === "ACTIVE" || prestamo.estado === "OVERDUE") {
     acciones.appendChild(
       crearBotonAccion("Registrar devolución", "admin-boton-principal", () =>
-        ejecutarAccionAdmin(prestamo.id, "devolver"),
+        ejecutarAccionAdmin(prestamo.id, "devolver", boton),
       ),
     );
   }
@@ -120,10 +120,10 @@ function crearTarjetaPrestamoAdmin(prestamo) {
   if (prestamo.estado === "PENDING") {
     acciones.append(
       crearBotonAccion("Aprobar", "admin-boton-principal", () =>
-        ejecutarAccionAdmin(prestamo.id, "aprobar"),
+        ejecutarAccionAdmin(prestamo.id, "aprobar", boton),
       ),
       crearBotonAccion("Rechazar", "admin-boton-peligro", () =>
-        ejecutarAccionAdmin(prestamo.id, "rechazar"),
+        ejecutarAccionAdmin(prestamo.id, "rechazar", boton),
       ),
     );
   }
@@ -168,7 +168,7 @@ function renderizarPrestamosAdmin() {
   contenedorAdminPrestamos.replaceChildren(fragmento);
 }
 
-async function cargarPrestamosAdmin() {
+async function cargarPrestamosAdmin(mensajeFinal = "") {
   const token = obtenerToken();
 
   if (!token) {
@@ -214,7 +214,7 @@ async function cargarPrestamosAdmin() {
 
     prestamosAdmin = datos.prestamos;
     renderizarPrestamosAdmin();
-    mostrarMensajeAdmin(`Se encontraron ${datos.total} préstamos.`);
+    mostrarMensajeAdmin(mensajeFinal || `Se encontraron ${datos.total} préstamos.`, mensajeFinal ? "exito" : "");
   } catch (error) {
     console.error("Error al cargar préstamos administrativos:", error);
     mostrarMensajeAdmin(
@@ -225,7 +225,7 @@ async function cargarPrestamosAdmin() {
   }
 }
 
-async function ejecutarAccionAdmin(prestamoId, accion) {
+async function ejecutarAccionAdmin(prestamoId, accion, boton) {
   const textos = {
     entregar: "¿Confirmás que entregaste físicamente este ejemplar al lector?",
     devolver: "¿Confirmás que recibiste la devolución de este ejemplar?",
@@ -242,6 +242,7 @@ async function ejecutarAccionAdmin(prestamoId, accion) {
     return;
   }
 
+  if (boton) { boton.disabled = true; boton.textContent = "Procesando..."; }
   mostrarMensajeAdmin("Registrando operación...");
 
   try {
