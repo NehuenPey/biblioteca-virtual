@@ -62,7 +62,7 @@ async function obtenerEjemplarDisponible(libroId) {
   }
 
   return (
-    datos.ejemplares.find((ejemplar) => ejemplar.estado === "AVAILABLE") ?? null
+    datos.ejemplares.find((ejemplar) => ejemplar.disponible === true) ?? null
   );
 }
 
