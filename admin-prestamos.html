@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Administración de préstamos de la Biblioteca Virtual Papiro.">
+  <title>Administración de préstamos | Papiro</title>
+  <link rel="stylesheet" href="./assets/css/papiro.css">
+  <link rel="stylesheet" href="./assets/css/auth.css">
+</head>
+<body>
+  <header class="header">
+    <nav class="navegacion">
+      <a href="index.html" class="logo">
+        <span class="logo-nombre">Papiro</span>
+        <span class="logo-descripcion">Biblioteca Virtual</span>
+      </a>
+      <ul class="menu">
+        <li><a href="index.html">Inicio</a></li>
+        <li><a href="catalogo.html">Catálogo</a></li>
+        <li><a href="prestamos.html">Mis préstamos</a></li>
+        <li><a href="contacto.html">Contacto</a></li>
+      </ul>
+      <div class="navegacion-derecha">
+        <a href="prestamos.html" class="contador">
+          <span>Mis préstamos</span>
+          <strong id="contador-prestamos">0</strong>
+        </a>
+        <div id="auth-nav" class="auth-nav"></div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="admin-prestamos">
+    <section class="admin-encabezado">
+      <span class="etiqueta">Panel de administración</span>
+      <h1>Gestión de préstamos</h1>
+      <p>Registrá las entregas y devoluciones, y consultá el estado de cada ejemplar.</p>
+    </section>
+
+    <section class="admin-panel" aria-label="Listado de préstamos">
+      <div class="admin-toolbar">
+        <div>
+          <label for="filtro-estado-prestamo">Filtrar por estado</label>
+          <select id="filtro-estado-prestamo">
+            <option value="">Todos los estados</option>
+            <option value="PENDING">Pendientes</option>
+            <option value="APPROVED">Aprobados · Pendientes de retiro</option>
+            <option value="ACTIVE">En préstamo</option>
+            <option value="OVERDUE">Vencidos</option>
+            <option value="RETURNED">Devueltos</option>
+            <option value="REJECTED">Rechazados</option>
+            <option value="CANCELLED">Cancelados</option>
+          </select>
+        </div>
+        <button type="button" id="actualizar-prestamos" class="admin-boton-secundario">Actualizar</button>
+      </div>
+
+      <p id="mensaje-admin-prestamos" class="admin-mensaje" role="status" aria-live="polite"></p>
+      <div id="lista-admin-prestamos" class="admin-lista">
+        <p class="estado-carga">Cargando préstamos...</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-contenido">
+      <div><span class="footer-logo">Papiro</span><p>Biblioteca Virtual</p></div>
+      <p>&copy; 2026 Papiro. Todos los derechos reservados.</p>
+    </div>
+  </footer>
+
+  <script src="./assets/js/auth.js"></script>
+  <script src="./assets/js/admin-prestamos.js"></script>
+</body>
+</html>
