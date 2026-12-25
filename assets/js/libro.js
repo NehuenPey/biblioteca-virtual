@@ -152,33 +152,169 @@ function renderizarDetalleLibro(libro, usuario) {
 
   sinopsis.append(tituloSinopsis, textoSinopsis);
 
-  // Solicitud de préstamo
-  const boton = crearElemento(
-    "button",
-    "boton-reservar",
-    disponible ? "Solicitar préstamo" : "No disponible",
+  informacion.append(genero, titulo, autor, datos, sinopsis);
+
+  if (usuario?.role === "ADMIN") {
+    const botonEditar = crearElemento(
+      "button",
+      "boton-principal",
+      "Editar información del libro",
+    );
+    botonEditar.type = "button";
+    botonEditar.addEventListener("click", () => abrirEditorLibro(libro));
+    informacion.appendChild(botonEditar);
+  } else {
+    const boton = crearElemento(
+      "button",
+      "boton-reservar",
+      disponible ? "Solicitar préstamo" : "No disponible",
+    );
+    boton.id = "boton-reservar";
+    boton.disabled = !disponible;
+
+    const mensaje = crearElemento("p", "mensaje-prestamo");
+    mensaje.id = "mensaje-prestamo";
+    mensaje.setAttribute("role", "status");
+    mensaje.setAttribute("aria-live", "polite");
+    informacion.append(boton, mensaje);
+  }
+
+  detalle.append(contenedorPortada, informacion);
+  contenedorDetalle.replaceChildren(detalle);
+  configurarBotonReserva();
+}
+
+
+function crearCampoEditor(etiqueta, nombre, valor, tipo = "text", multilinea = false) {
+  const grupo = crearElemento("label", "editor-libro-campo");
+  grupo.appendChild(crearElemento("span", null, etiqueta));
+  const campo = document.createElement(multilinea ? "textarea" : "input");
+  campo.name = nombre;
+  campo.value = valor ?? "";
+  if (!multilinea) campo.type = tipo;
+  if (nombre === "anio") {
+    campo.min = "0";
+    campo.step = "1";
+  }
+  grupo.appendChild(campo);
+  return grupo;
+}
+
+function mostrarMensajeEditor(contenedor, mensaje, tipo = "") {
+  contenedor.textContent = mensaje;
+  contenedor.className = "editor-libro-mensaje";
+  if (tipo) contenedor.classList.add(`editor-libro-mensaje-${tipo}`);
+}
+
+function abrirEditorLibro(libro) {
+  document.getElementById("modal-editar-libro")?.remove();
+
+  const modal = document.createElement("dialog");
+  modal.id = "modal-editar-libro";
+  modal.className = "modal-editor-libro";
+  const formulario = document.createElement("form");
+  formulario.className = "editor-libro-formulario";
+
+  const encabezado = crearElemento("header", "editor-libro-encabezado");
+  encabezado.append(
+    crearElemento("h2", null, "Editar información del libro"),
+  );
+  const cerrar = crearElemento("button", "modal-historial-cerrar", "Cerrar");
+  cerrar.type = "button";
+  cerrar.addEventListener("click", () => modal.close());
+  encabezado.appendChild(cerrar);
+
+  const campos = crearElemento("div", "editor-libro-campos");
+  campos.append(
+    crearCampoEditor("Título", "titulo", libro.titulo),
+    crearCampoEditor("Autor", "autor", libro.autor),
+    crearCampoEditor("Género", "genero", libro.genero),
+    crearCampoEditor("Editorial", "editorial", libro.editorial),
+    crearCampoEditor("ISBN", "isbn", libro.isbn),
+    crearCampoEditor("Año", "anio", libro.anio, "number"),
+    crearCampoEditor("Portada (ruta o URL)", "portada", libro.portada),
+    crearCampoEditor("Sinopsis", "sinopsis", libro.sinopsis, "text", true),
   );
 
-  boton.id = "boton-reservar";
-  boton.disabled = !disponible;
+  const destacadoLabel = crearElemento("label", "editor-libro-destacado");
+  const destacado = document.createElement("input");
+  destacado.type = "checkbox";
+  destacado.name = "destacado";
+  destacado.checked = Boolean(libro.destacado);
+  destacadoLabel.append(destacado, document.createTextNode(" Mostrar como destacado"));
 
-  const mensaje = crearElemento("p", "mensaje-prestamo");
-  mensaje.id = "mensaje-prestamo";
+  const mensaje = crearElemento("p", "editor-libro-mensaje");
   mensaje.setAttribute("role", "status");
   mensaje.setAttribute("aria-live", "polite");
 
-  if (usuario?.role === "ADMIN") {
-    boton.hidden = true;
-    mensaje.textContent = "La gestión de préstamos está reservada para lectores.";
-  }
+  const acciones = crearElemento("div", "editor-libro-acciones");
+  const cancelar = crearElemento("button", "boton-secundario", "Cancelar");
+  cancelar.type = "button";
+  cancelar.addEventListener("click", () => modal.close());
+  const guardar = crearElemento("button", "boton-principal", "Guardar cambios");
+  guardar.type = "submit";
+  acciones.append(cancelar, guardar);
 
-  informacion.append(genero, titulo, autor, datos, sinopsis, boton, mensaje);
+  formulario.append(encabezado, campos, destacadoLabel, mensaje, acciones);
+  formulario.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    if (!formulario.reportValidity()) return;
 
-  detalle.append(contenedorPortada, informacion);
+    const token = obtenerToken();
+    if (!token) {
+      mostrarMensajeEditor(mensaje, "Tu sesión expiró. Iniciá sesión nuevamente.", "error");
+      return;
+    }
 
-  contenedorDetalle.replaceChildren(detalle);
+    const datos = Object.fromEntries(new FormData(formulario).entries());
+    datos.anio = datos.anio === "" ? null : Number(datos.anio);
+    datos.destacado = destacado.checked;
+    for (const campo of ["editorial", "isbn", "portada", "sinopsis"]) {
+      datos[campo] = datos[campo].trim() || null;
+    }
 
-  configurarBotonReserva();
+    guardar.disabled = true;
+    guardar.textContent = "Guardando...";
+    mostrarMensajeEditor(mensaje, "Guardando cambios...");
+
+    try {
+      const respuesta = await fetch(`/api/libros/${encodeURIComponent(libro.id)}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(datos),
+      });
+      const resultado = await respuesta.json();
+      if (respuesta.status === 401 || respuesta.status === 403) {
+        throw new Error("No tenés permisos para editar este libro.");
+      }
+      if (!respuesta.ok) throw new Error(resultado.error || "No se pudo actualizar el libro.");
+
+      Object.assign(libro, resultado);
+      mostrarMensajeEditor(mensaje, "Los cambios se guardaron correctamente.", "exito");
+      const usuario = obtenerUsuario();
+      const ejemplar = await obtenerEjemplarDisponible(libro.id);
+      ejemplarDisponibleId = ejemplar ? ejemplar.id : null;
+      renderizarDetalleLibro(libro, usuario);
+      modal.close();
+      if (typeof mostrarNotificacionGlobal === "function") {
+        mostrarNotificacionGlobal("Información del libro actualizada correctamente.");
+      }
+    } catch (error) {
+      mostrarMensajeEditor(mensaje, error.message || "No se pudieron guardar los cambios.", "error");
+      guardar.disabled = false;
+      guardar.textContent = "Guardar cambios";
+    }
+  });
+
+  modal.appendChild(formulario);
+  modal.addEventListener("click", (evento) => {
+    if (evento.target === modal) modal.close();
+  });
+  document.body.appendChild(modal);
+  modal.showModal();
 }
 
 function configurarBotonReserva() {
