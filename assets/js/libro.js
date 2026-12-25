@@ -196,12 +196,6 @@ async function solicitarPrestamo() {
     return;
   }
 
-  const confirmar = window.confirm(
-    "¿Querés solicitar este ejemplar? La solicitud quedará registrada en tu historial.",
-  );
-
-  if (!confirmar) return;
-
   const token = obtenerToken();
 
   if (!token) {
@@ -215,6 +209,12 @@ async function solicitarPrestamo() {
 
     return;
   }
+
+  const confirmar = window.confirm(
+    "¿Querés solicitar este ejemplar? La solicitud quedará registrada en tu historial.",
+  );
+
+  if (!confirmar) return;
 
   solicitudEnProceso = true;
   boton.disabled = true;
