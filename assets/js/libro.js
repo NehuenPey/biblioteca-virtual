@@ -269,6 +269,7 @@ async function solicitarPrestamo() {
 
     ejemplarDisponibleId = null;
     boton.textContent = "Solicitud enviada";
+    await actualizarContadorPrestamos(obtenerUsuario());
     mostrarMensajePrestamo(
       "¡Préstamo aprobado! Ya podés retirar el ejemplar en la biblioteca.",
       "exito",
