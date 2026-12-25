@@ -141,7 +141,6 @@ router.patch(
   async (req, res) => {
     const { id } = req.params;
     const { estado } = req.body ?? {};
-
     const estadosPermitidos = ["AVAILABLE", "LOANED", "MAINTENANCE", "RETIRED"];
 
     if (!estadosPermitidos.includes(estado)) {
@@ -151,76 +150,105 @@ router.patch(
     }
 
     try {
-      const ejemplar = await prisma.bookCopy.findUnique({
-        where: { id },
-        include: {
-          loans: {
-            where: {
-              estado: {
-                in: ESTADOS_CON_PRESTAMO,
+      const ejemplarActualizado = await prisma.$transaction(
+        async (tx) => {
+          const ejemplar = await tx.bookCopy.findUnique({
+            where: { id },
+            include: {
+              loans: {
+                where: {
+                  estado: {
+                    in: ESTADOS_CON_PRESTAMO,
+                  },
+                },
+                select: {
+                  id: true,
+                  estado: true,
+                },
               },
             },
+          });
+
+          if (!ejemplar) {
+            throw new Error("EJEMPLAR_NO_EXISTE");
+          }
+
+          const prestamosActivos = ejemplar.loans.filter((prestamo) =>
+            ["ACTIVE", "OVERDUE"].includes(prestamo.estado),
+          );
+
+          const tieneSolicitudPendienteAprobada = ejemplar.loans.some((prestamo) =>
+            ["PENDING", "APPROVED"].includes(prestamo.estado),
+          );
+
+          if (
+            estado === "LOANED" &&
+            (prestamosActivos.length !== 1 || tieneSolicitudPendienteAprobada)
+          ) {
+            throw new Error("ESTADO_LOANED_INVALIDO");
+          }
+
+          if (estado !== "LOANED" && ejemplar.loans.length > 0) {
+            throw new Error("EJEMPLAR_CON_PRESTAMOS_ABIERTOS");
+          }
+
+          const actualizado = await tx.bookCopy.updateMany({
+            where: {
+              id,
+              estado: ejemplar.estado,
+            },
+            data: { estado },
+          });
+
+          if (actualizado.count !== 1) {
+            throw new Error("EJEMPLAR_MODIFICADO");
+          }
+
+          return tx.bookCopy.findUnique({
+            where: { id },
             select: {
               id: true,
+              bookId: true,
+              codigoInventario: true,
               estado: true,
+              createdAt: true,
+              updatedAt: true,
             },
-          },
+          });
         },
-      });
+        {
+          isolationLevel: "Serializable",
+        },
+      );
 
-      if (!ejemplar) {
+      return res.json(ejemplarActualizado);
+    } catch (error) {
+      if (error.message === "EJEMPLAR_NO_EXISTE") {
         return res.status(404).json({
           error: "Ejemplar no encontrado.",
         });
       }
 
-      const prestamosActivos = ejemplar.loans.filter(
-        (prestamo) =>
-          prestamo.estado === "ACTIVE" || prestamo.estado === "OVERDUE",
-      );
-
-      const tieneSolicitudPendienteAprobada = ejemplar.loans.some(
-        (prestamo) =>
-          prestamo.estado === "PENDING" || prestamo.estado === "APPROVED",
-      );
-
-      const tienePrestamoBloqueante = ejemplar.loans.length > 0;
-
-      // LOANED requiere un préstamo activo o vencido.
-      if (
-        estado === "LOANED" &&
-        (prestamosActivos.length !== 1 || tieneSolicitudPendienteAprobada)
-      ) {
+      if (error.message === "ESTADO_LOANED_INVALIDO") {
         return res.status(409).json({
           error:
             "LOANED requiere exactamente un préstamo activo o vencido y ninguna solicitud pendiente o aprobada.",
         });
       }
 
-      // Los otros estados no son compatibles con préstamos pendientes,
-      // aprobados, activos o vencidos.
-      if (estado !== "LOANED" && tienePrestamoBloqueante) {
+      if (error.message === "EJEMPLAR_CON_PRESTAMOS_ABIERTOS") {
         return res.status(409).json({
           error:
             "No se puede cambiar el estado: el ejemplar tiene préstamos pendientes, aprobados o activos.",
         });
       }
 
-      const ejemplarActualizado = await prisma.bookCopy.update({
-        where: { id },
-        data: { estado },
-        select: {
-          id: true,
-          bookId: true,
-          codigoInventario: true,
-          estado: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      });
+      if (error.message === "EJEMPLAR_MODIFICADO" || error.code === "P2034") {
+        return res.status(409).json({
+          error: "El ejemplar fue modificado simultáneamente. Intentá nuevamente.",
+        });
+      }
 
-      return res.json(ejemplarActualizado);
-    } catch (error) {
       console.error("Error al actualizar el estado del ejemplar:", error);
 
       return res.status(500).json({
