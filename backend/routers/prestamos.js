@@ -9,6 +9,22 @@ const router = express.Router();
 const ESTADOS_ABIERTOS = ["PENDING", "APPROVED", "ACTIVE", "OVERDUE"];
 const DIAS_PRESTAMO = 14;
 
+async function actualizarPrestamosVencidos() {
+  const ahora = new Date();
+
+  await prisma.loan.updateMany({
+    where: {
+      estado: "ACTIVE",
+      fechaVencimiento: {
+        lt: ahora,
+      },
+    },
+    data: {
+      estado: "OVERDUE",
+    },
+  });
+}
+
 // POST /api/prestamos
 // Registra una solicitud de préstamo.
 router.post("/", verificarToken, verificarRol("READER"), async (req, res) => {
@@ -66,7 +82,7 @@ router.post("/", verificarToken, verificarRol("READER"), async (req, res) => {
           data: {
             userId: req.usuario.id,
             bookCopyId: ejemplar.id,
-            estado: "PENDING",
+            estado: "APPROVED",
           },
           include: {
             bookCopy: {
@@ -90,7 +106,8 @@ router.post("/", verificarToken, verificarRol("READER"), async (req, res) => {
     );
 
     return res.status(201).json({
-      mensaje: "Solicitud de préstamo registrada correctamente.",
+      mensaje:
+        "Préstamo aprobado automáticamente. Ya podés retirar el ejemplar en la biblioteca.",
       prestamo: solicitud,
     });
   } catch (error) {
@@ -139,6 +156,7 @@ router.get(
   verificarRol("READER"),
   async (req, res) => {
     try {
+       await actualizarPrestamosVencidos();
       const prestamos = await prisma.loan.findMany({
         where: {
           userId: req.usuario.id,
@@ -183,6 +201,7 @@ router.get(
 // Consulta todos los préstamos de la biblioteca (ADMIN).
 router.get("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
   try {
+    await actualizarPrestamosVencidos();
     const prestamos = await prisma.loan.findMany({
       include: {
         user: {
@@ -733,6 +752,110 @@ router.patch(
 
       return res.status(500).json({
         error: "Error interno al rechazar la solicitud.",
+      });
+    }
+  },
+);
+
+// PATCH /api/prestamos/:id/cancelar
+// Permite al lector cancelar su préstamo antes de retirar el ejemplar.
+router.patch(
+  "/:id/cancelar",
+  verificarToken,
+  verificarRol("READER"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      if (!id || !id.trim()) {
+        return res.status(400).json({
+          error: "El ID del préstamo es obligatorio.",
+        });
+      }
+
+      const prestamo = await prisma.$transaction(
+        async (tx) => {
+          const existente = await tx.loan.findFirst({
+            where: {
+              id,
+              userId: req.usuario.id,
+            },
+          });
+
+          if (!existente) {
+            throw new Error("PRESTAMO_NO_EXISTE");
+          }
+
+          if (existente.estado !== "APPROVED") {
+            throw new Error("ESTADO_INVALIDO");
+          }
+
+          const actualizado = await tx.loan.updateMany({
+            where: {
+              id,
+              userId: req.usuario.id,
+              estado: "APPROVED",
+            },
+            data: {
+              estado: "CANCELLED",
+            },
+          });
+
+          if (actualizado.count !== 1) {
+            throw new Error("PRESTAMO_MODIFICADO");
+          }
+
+          return await tx.loan.findUnique({
+            where: { id },
+            include: {
+              bookCopy: {
+                include: {
+                  book: true,
+                },
+              },
+            },
+          });
+        },
+        {
+          isolationLevel: "Serializable",
+        },
+      );
+
+      return res.status(200).json({
+        mensaje: "Préstamo cancelado correctamente.",
+        prestamo,
+      });
+    } catch (error) {
+      if (error.message === "PRESTAMO_NO_EXISTE") {
+        return res.status(404).json({
+          error: "El préstamo solicitado no existe.",
+        });
+      }
+
+      if (error.message === "ESTADO_INVALIDO") {
+        return res.status(409).json({
+          error:
+            "Solo se pueden cancelar préstamos aprobados que todavía no fueron entregados.",
+        });
+      }
+
+      if (error.message === "PRESTAMO_MODIFICADO") {
+        return res.status(409).json({
+          error: "El préstamo fue modificado. Intentá nuevamente.",
+        });
+      }
+
+      if (error.code === "P2034") {
+        return res.status(409).json({
+          error:
+            "El préstamo fue modificado simultáneamente. Intentá nuevamente.",
+        });
+      }
+
+      console.error("Error al cancelar préstamo:", error);
+
+      return res.status(500).json({
+        error: "Error interno al cancelar el préstamo.",
       });
     }
   },

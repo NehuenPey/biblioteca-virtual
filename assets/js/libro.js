@@ -1,5 +1,8 @@
 const contenedorDetalle = document.getElementById("detalle-libro");
 
+let ejemplarDisponibleId = null;
+let solicitudEnProceso = false;
+
 function obtenerIdLibro() {
   const parametros = new URLSearchParams(window.location.search);
   return parametros.get("id");
@@ -43,9 +46,41 @@ function mostrarLibroNoEncontrado() {
   contenedorDetalle.replaceChildren(contenedor);
 }
 
+async function obtenerEjemplarDisponible(libroId) {
+  const respuesta = await fetch(
+    `/api/libros/${encodeURIComponent(libroId)}/ejemplares`,
+  );
+
+  if (!respuesta.ok) {
+    throw new Error("No se pudo consultar la disponibilidad del libro.");
+  }
+
+  const datos = await respuesta.json();
+
+  if (!Array.isArray(datos.ejemplares)) {
+    throw new Error("La respuesta de ejemplares no es válida.");
+  }
+
+  return (
+    datos.ejemplares.find((ejemplar) => ejemplar.estado === "AVAILABLE") ?? null
+  );
+}
+
+function mostrarMensajePrestamo(mensaje, tipo = "") {
+  const elemento = document.getElementById("mensaje-prestamo");
+
+  if (!elemento) return;
+
+  elemento.textContent = mensaje;
+  elemento.className = "mensaje-prestamo";
+
+  if (tipo) {
+    elemento.classList.add(`mensaje-prestamo-${tipo}`);
+  }
+}
+
 function renderizarDetalleLibro(libro) {
-  const reservado = estaReservado(libro.id);
-  const disponible = Boolean(libro.disponible);
+  const disponible = Boolean(ejemplarDisponibleId);
 
   const detalle = crearElemento("div", "detalle-contenido");
 
@@ -101,7 +136,7 @@ function renderizarDetalleLibro(libro) {
   const valorEstado = crearElemento(
     "span",
     disponible ? "disponible" : "prestado",
-    disponible ? "Disponible" : "Prestado",
+    disponible ? "Disponible" : "No disponible",
   );
 
   estado.append(etiquetaEstado, valorEstado);
@@ -117,46 +152,129 @@ function renderizarDetalleLibro(libro) {
 
   sinopsis.append(tituloSinopsis, textoSinopsis);
 
-  // Botón de reserva
+  // Solicitud de préstamo
   const boton = crearElemento(
     "button",
     "boton-reservar",
-    reservado
-      ? "Libro reservado"
-      : disponible
-        ? "Reservar libro"
-        : "No disponible",
+    disponible ? "Solicitar préstamo" : "No disponible",
   );
 
   boton.id = "boton-reservar";
-  boton.disabled = !disponible || reservado;
+  boton.disabled = !disponible;
 
-  informacion.append(genero, titulo, autor, datos, sinopsis, boton);
+  const mensaje = crearElemento("p", "mensaje-prestamo");
+  mensaje.id = "mensaje-prestamo";
+  mensaje.setAttribute("role", "status");
+  mensaje.setAttribute("aria-live", "polite");
+
+  informacion.append(genero, titulo, autor, datos, sinopsis, boton, mensaje);
 
   detalle.append(contenedorPortada, informacion);
 
   contenedorDetalle.replaceChildren(detalle);
 
-  configurarBotonReserva(libro);
+  configurarBotonReserva();
 }
 
-function configurarBotonReserva(libro) {
+function configurarBotonReserva() {
   const boton = document.getElementById("boton-reservar");
 
-  if (!boton || !libro.disponible || estaReservado(libro.id)) {
+  if (!boton || !ejemplarDisponibleId) return;
+
+  boton.addEventListener("click", solicitarPrestamo);
+}
+
+async function solicitarPrestamo() {
+  const boton = document.getElementById("boton-reservar");
+
+  if (!boton || solicitudEnProceso || !ejemplarDisponibleId) {
     return;
   }
 
-  boton.addEventListener("click", () => {
-    const reservaCreada = reservarLibro(libro.id);
+  const token = obtenerToken();
 
-    if (!reservaCreada) return;
+  if (!token) {
+    const continuar = window.confirm(
+      "Necesitás iniciar sesión para solicitar un préstamo. ¿Querés ingresar ahora?",
+    );
 
-    boton.textContent = "Libro reservado";
-    boton.disabled = true;
+    if (continuar) {
+      window.location.href = "login.html";
+    }
 
-    actualizarContadorReservas();
-  });
+    return;
+  }
+
+  solicitudEnProceso = true;
+  boton.disabled = true;
+  boton.textContent = "Procesando solicitud...";
+
+  try {
+    const respuesta = await fetch("/api/prestamos", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        bookCopyId: ejemplarDisponibleId,
+      }),
+    });
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok) {
+      if (respuesta.status === 401) {
+        cerrarSesion();
+        mostrarMensajePrestamo(
+          "Tu sesión expiró. Iniciá sesión nuevamente.",
+          "error",
+        );
+
+        boton.textContent = "Iniciar sesión";
+        boton.disabled = false;
+
+        boton.onclick = () => {
+          window.location.href = "login.html";
+        };
+
+        return;
+      }
+
+      if (respuesta.status === 409) {
+        ejemplarDisponibleId = null;
+        boton.textContent = "No disponible";
+        mostrarMensajePrestamo(
+          datos.error || "Este ejemplar ya no está disponible.",
+          "error",
+        );
+        return;
+      }
+
+      throw new Error(
+        datos.error || "No se pudo registrar la solicitud de préstamo.",
+      );
+    }
+
+    ejemplarDisponibleId = null;
+    boton.textContent = "Solicitud enviada";
+    mostrarMensajePrestamo(
+      "¡Préstamo aprobado! Ya podés retirar el ejemplar en la biblioteca.",
+      "exito",
+    );
+  } catch (error) {
+    console.error("Error al solicitar el préstamo:", error);
+
+    boton.disabled = false;
+    boton.textContent = "Reintentar";
+
+    mostrarMensajePrestamo(
+      error.message || "Ocurrió un error al solicitar el préstamo.",
+      "error",
+    );
+  } finally {
+    solicitudEnProceso = false;
+  }
 }
 
 async function iniciarDetalleLibro() {
@@ -169,6 +287,10 @@ async function iniciarDetalleLibro() {
       mostrarLibroNoEncontrado();
       return;
     }
+
+    const ejemplar = await obtenerEjemplarDisponible(libro.id);
+
+    ejemplarDisponibleId = ejemplar ? ejemplar.id : null;
 
     renderizarDetalleLibro(libro);
   } catch (error) {
