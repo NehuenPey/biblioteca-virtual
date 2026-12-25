@@ -79,7 +79,7 @@ function mostrarMensajePrestamo(mensaje, tipo = "") {
   }
 }
 
-function renderizarDetalleLibro(libro) {
+function renderizarDetalleLibro(libro, usuario) {
   const disponible = Boolean(ejemplarDisponibleId);
 
   const detalle = crearElemento("div", "detalle-contenido");
@@ -167,6 +167,11 @@ function renderizarDetalleLibro(libro) {
   mensaje.setAttribute("role", "status");
   mensaje.setAttribute("aria-live", "polite");
 
+  if (usuario?.role === "ADMIN") {
+    boton.hidden = true;
+    mensaje.textContent = "La gestión de préstamos está reservada para lectores.";
+  }
+
   informacion.append(genero, titulo, autor, datos, sinopsis, boton, mensaje);
 
   detalle.append(contenedorPortada, informacion);
@@ -179,7 +184,7 @@ function renderizarDetalleLibro(libro) {
 function configurarBotonReserva() {
   const boton = document.getElementById("boton-reservar");
 
-  if (!boton || !ejemplarDisponibleId) return;
+  if (!boton || !ejemplarDisponibleId || obtenerUsuario()?.role === "ADMIN") return;
 
   boton.addEventListener("click", solicitarPrestamo);
 }
@@ -190,6 +195,12 @@ async function solicitarPrestamo() {
   if (!boton || solicitudEnProceso || !ejemplarDisponibleId) {
     return;
   }
+
+  const confirmar = window.confirm(
+    "¿Querés solicitar este ejemplar? La solicitud quedará registrada en tu historial.",
+  );
+
+  if (!confirmar) return;
 
   const token = obtenerToken();
 
@@ -281,6 +292,7 @@ async function iniciarDetalleLibro() {
   try {
     await cargarLibros();
 
+    const usuario = await obtenerPerfil();
     const libro = buscarLibro(obtenerIdLibro());
 
     if (!libro) {
@@ -292,7 +304,7 @@ async function iniciarDetalleLibro() {
 
     ejemplarDisponibleId = ejemplar ? ejemplar.id : null;
 
-    renderizarDetalleLibro(libro);
+    renderizarDetalleLibro(libro, usuario);
   } catch (error) {
     console.error("No se pudo cargar el detalle del libro:", error);
     mostrarErrorCarga(contenedorDetalle);
