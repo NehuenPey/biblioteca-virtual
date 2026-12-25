@@ -103,7 +103,7 @@ router.post("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
     sinopsis,
     portada,
     destacado,
-  } = req.body;
+  } = req.body ?? {};
 
   // Validar campos obligatorios.
   if (
@@ -116,6 +116,26 @@ router.post("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
   ) {
     return res.status(400).json({
       error: "Título, autor y género son obligatorios.",
+    });
+  }
+
+  // Validar campos opcionales de texto.
+  for (const [campo, valor] of Object.entries({
+    editorial,
+    isbn,
+    sinopsis,
+    portada,
+  })) {
+    if (valor !== undefined && valor !== null && typeof valor !== "string") {
+      return res.status(400).json({
+        error: `El campo ${campo} debe ser un texto o null.`,
+      });
+    }
+  }
+
+  if (destacado !== undefined && typeof destacado !== "boolean") {
+    return res.status(400).json({
+      error: "El campo destacado debe ser booleano.",
     });
   }
 
