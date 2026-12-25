@@ -13,7 +13,7 @@ const ESTADOS_PRESTAMO = {
 
 function crearElementoPrestamo(etiqueta, clase, texto) {
   const elemento = document.createElement(etiqueta);
-  if (clase) elemento.classList.add(...clase.split(/\\s+/).filter(Boolean));
+  if (clase) elemento.classList.add(...clase.split(/\s+/).filter(Boolean));
   if (texto !== undefined && texto !== null) elemento.textContent = texto;
   return elemento;
 }
