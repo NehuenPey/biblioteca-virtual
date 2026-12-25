@@ -8,6 +8,7 @@ const librosRouter = require("./routers/libros");
 const ejemplaresRouter = require("./routers/ejemplares");
 const authRouter = require("./routers/auth");
 const prestamosRouter = require("./routers/prestamos");
+const actualizarPrestamosVencidos = require("./src/services/actualizarPrestamosVencidos");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -63,6 +64,29 @@ app.use((err, req, res, next) => {
   });
 });
 
+const INTERVALO_ACTUALIZACION_PRESTAMOS = 15 * 60 * 1000;
+
+async function ejecutarActualizacionPrestamosVencidos() {
+  try {
+    const resultado = await actualizarPrestamosVencidos();
+
+    if (resultado.count > 0) {
+      console.log(`Préstamos marcados como vencidos: ${resultado.count}`);
+    }
+  } catch (error) {
+    console.error("No se pudieron actualizar los préstamos vencidos:", error);
+  }
+}
+
 app.listen(PORT, () => {
   console.log(`Servidor Papiro ejecutándose en http://localhost:${PORT}`);
+
+  ejecutarActualizacionPrestamosVencidos();
+
+  const intervaloPrestamos = setInterval(
+    ejecutarActualizacionPrestamosVencidos,
+    INTERVALO_ACTUALIZACION_PRESTAMOS,
+  );
+
+  intervaloPrestamos.unref();
 });
