@@ -1,4 +1,5 @@
 const contenedorPrestamos = document.getElementById("contenedor-prestamos");
+const mensajePrestamos = document.getElementById("mensaje-prestamos");
 
 const ESTADOS_PRESTAMO = {
   PENDING: "Pendiente de aprobación",
@@ -12,32 +13,20 @@ const ESTADOS_PRESTAMO = {
 
 function crearElementoPrestamo(etiqueta, clase, texto) {
   const elemento = document.createElement(etiqueta);
-
-  if (clase) {
-    elemento.classList.add(clase);
-  }
-
-  if (texto !== undefined && texto !== null) {
-    elemento.textContent = texto;
-  }
-
+  if (clase) elemento.classList.add(...clase.split(/\\s+/).filter(Boolean));
+  if (texto !== undefined && texto !== null) elemento.textContent = texto;
   return elemento;
 }
 
 function formatearFecha(fecha) {
-  if (!fecha) return "No disponible";
-
-  const fechaValida = new Date(fecha);
-
-  if (Number.isNaN(fechaValida.getTime())) {
-    return "No disponible";
-  }
+  if (!fecha) return "No registrada";
+  const valor = new Date(fecha);
+  if (Number.isNaN(valor.getTime())) return "No disponible";
 
   return new Intl.DateTimeFormat("es-AR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(fechaValida);
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(valor);
 }
 
 function obtenerClaseEstado(estado) {
@@ -50,182 +39,182 @@ function obtenerClaseEstado(estado) {
     REJECTED: "rechazado",
     CANCELLED: "cancelado",
   };
-
   return clases[estado] || "desconocido";
 }
 
-function mostrarSinPrestamos() {
-  const contenedor = crearElementoPrestamo("div", "sin-prestamos");
-
-  const titulo = crearElementoPrestamo(
-    "h2",
-    null,
-    "No tenés préstamos registrados",
-  );
-
-  const mensaje = crearElementoPrestamo(
-    "p",
-    null,
-    "Explorá nuestro catálogo y encontrá tu próxima lectura.",
-  );
-
-  const enlace = crearElementoPrestamo("a", null, "Explorar catálogo");
-
-  enlace.href = "catalogo.html";
-
-  contenedor.append(titulo, mensaje, enlace);
-
-  contenedorPrestamos.replaceChildren(contenedor);
+function mostrarMensajePrestamos(mensaje, tipo = "") {
+  if (!mensajePrestamos) return;
+  mensajePrestamos.textContent = mensaje;
+  mensajePrestamos.className = "mensaje-prestamos";
+  if (tipo) mensajePrestamos.classList.add(`mensaje-prestamos-${tipo}`);
 }
 
-function crearDatoPrestamo(etiqueta, valor) {
-  const elemento = crearElementoPrestamo("p");
-
-  elemento.append(
-    crearElementoPrestamo("strong", null, `${etiqueta}: `),
-    document.createTextNode(valor),
-  );
-
-  return elemento;
-}
-
-function renderizarPrestamos(prestamos) {
-  if (prestamos.length === 0) {
-    mostrarSinPrestamos();
-    return;
-  }
-
-  const fragmento = document.createDocumentFragment();
+function agruparPrestamosPorLibro(prestamos) {
+  const grupos = new Map();
 
   prestamos.forEach((prestamo) => {
     const libro = prestamo.bookCopy?.book;
-
     if (!libro) return;
 
-    const tarjeta = crearElementoPrestamo("article", "tarjeta-prestamo");
+    const clave = libro.id || prestamo.bookCopyId || prestamo.id;
 
-    // Portada
-    const contenedorPortada = crearElementoPrestamo("div", "portada-prestamo");
-
-    const imagen = document.createElement("img");
-
-    if (
-      typeof libro.portada === "string" &&
-      libro.portada.startsWith("/assets/img/")
-    ) {
-      imagen.src = libro.portada;
-    }
-
-    imagen.alt = `Portada de ${libro.titulo || "libro"}`;
-
-    contenedorPortada.appendChild(imagen);
-
-    // Información
-    const informacion = crearElementoPrestamo("div", "informacion-prestamo");
-
-    const estado = crearElementoPrestamo(
-      "span",
-      "estado-reserva",
-      ESTADOS_PRESTAMO[prestamo.estado] || "Estado desconocido",
-    );
-
-    estado.classList.add(`estado-${obtenerClaseEstado(prestamo.estado)}`);
-
-    const titulo = crearElementoPrestamo("h2", null, libro.titulo);
-
-    const autor = crearElementoPrestamo("p", "autor", libro.autor);
-
-    const inventario = crearDatoPrestamo(
-      "Código de inventario",
-      prestamo.bookCopy.codigoInventario || "No disponible",
-    );
-
-    const fechaSolicitud = crearDatoPrestamo(
-      "Fecha de solicitud",
-      formatearFecha(prestamo.fechaSolicitud),
-    );
-
-    informacion.append(estado, titulo, autor, inventario, fechaSolicitud);
-
-    if (prestamo.fechaPrestamo) {
-      informacion.appendChild(
-        crearDatoPrestamo(
-          "Fecha de préstamo",
-          formatearFecha(prestamo.fechaPrestamo),
-        ),
-      );
-    }
-
-    if (prestamo.fechaVencimiento) {
-      informacion.appendChild(
-        crearDatoPrestamo(
-          "Fecha de vencimiento",
-          formatearFecha(prestamo.fechaVencimiento),
-        ),
-      );
-    }
-
-    if (prestamo.fechaDevolucion) {
-      informacion.appendChild(
-        crearDatoPrestamo(
-          "Fecha de devolución",
-          formatearFecha(prestamo.fechaDevolucion),
-        ),
-      );
-    }
-
-    // Acciones
-    const acciones = crearElementoPrestamo("div", "acciones-prestamo");
-
-    const enlace = crearElementoPrestamo("a", "boton-ver-libro", "Ver libro");
-
-    enlace.href = `libro.html?id=${encodeURIComponent(libro.id)}`;
-
-    acciones.appendChild(enlace);
-
-    if (prestamo.estado === "APPROVED") {
-      const botonCancelar = crearElementoPrestamo(
-        "button",
-        "boton-cancelar-prestamo",
-        "Cancelar solicitud",
-      );
-
-      botonCancelar.type = "button";
-
-      botonCancelar.addEventListener("click", () => {
-        cancelarPrestamo(prestamo.id, botonCancelar);
+    if (!grupos.has(clave)) {
+      grupos.set(clave, {
+        libro,
+        prestamos: [],
       });
-
-      acciones.appendChild(botonCancelar);
     }
 
-    informacion.appendChild(acciones);
-
-    tarjeta.append(contenedorPortada, informacion);
-
-    fragmento.appendChild(tarjeta);
+    grupos.get(clave).prestamos.push(prestamo);
   });
 
+  return [...grupos.values()];
+}
+
+function crearDatoPrestamo(etiqueta, valor) {
+  const dato = crearElementoPrestamo("p", "ficha-dato");
+  dato.append(
+    crearElementoPrestamo("strong", null, `${etiqueta}: `),
+    document.createTextNode(valor || "No registrada"),
+  );
+  return dato;
+}
+
+function crearRegistroHistorial(prestamo, indice) {
+  const registro = crearElementoPrestamo("li", "historial-registro");
+  const encabezado = crearElementoPrestamo("div", "historial-encabezado");
+
+  const estado = crearElementoPrestamo(
+    "span",
+    `estado-reserva estado-${obtenerClaseEstado(prestamo.estado)}`,
+    ESTADOS_PRESTAMO[prestamo.estado] || "Estado desconocido",
+  );
+  const numero = crearElementoPrestamo("strong", null, `Solicitud ${indice + 1}`);
+  encabezado.append(numero, estado);
+
+  const datos = crearElementoPrestamo("div", "ficha-datos");
+  datos.append(
+    crearDatoPrestamo("Solicitado", formatearFecha(prestamo.fechaSolicitud)),
+    crearDatoPrestamo("Ejemplar", prestamo.bookCopy?.codigoInventario),
+    crearDatoPrestamo("Retirado", formatearFecha(prestamo.fechaPrestamo)),
+    crearDatoPrestamo("Vencimiento", formatearFecha(prestamo.fechaVencimiento)),
+    crearDatoPrestamo("Devuelto", formatearFecha(prestamo.fechaDevolucion)),
+  );
+
+  registro.append(encabezado, datos);
+  return registro;
+}
+
+function crearTarjetaLibro(grupo) {
+  const { libro, prestamos } = grupo;
+  const tarjeta = crearElementoPrestamo("article", "tarjeta-prestamo");
+  const portada = crearElementoPrestamo("div", "portada-prestamo");
+  const imagen = document.createElement("img");
+
+  if (
+    typeof libro.portada === "string" &&
+    libro.portada.startsWith("/assets/img/")
+  ) {
+    imagen.src = libro.portada;
+  }
+  imagen.alt = `Portada de ${libro.titulo || "libro"}`;
+  portada.appendChild(imagen);
+
+  const informacion = crearElementoPrestamo("div", "informacion-prestamo");
+  const titulo = crearElementoPrestamo("h2", null, libro.titulo || "Libro sin título");
+  const autor = crearElementoPrestamo("p", "autor", libro.autor || "Autor no disponible");
+
+  const cantidadSolicitudes = prestamos.length;
+  const cantidadRetiros = prestamos.filter((p) => Boolean(p.fechaPrestamo)).length;
+  const cantidadDevoluciones = prestamos.filter((p) => Boolean(p.fechaDevolucion)).length;
+
+  const resumen = crearElementoPrestamo("p", "resumen-historial");
+  resumen.textContent =
+    `${cantidadSolicitudes} solicitud(es) · ${cantidadRetiros} retiro(s) · ${cantidadDevoluciones} devolución(es)`;
+
+  const ultimoPrestamo = prestamos[0];
+  const estadoActual = crearElementoPrestamo(
+    "span",
+    `estado-reserva estado-${obtenerClaseEstado(ultimoPrestamo.estado)}`,
+    ESTADOS_PRESTAMO[ultimoPrestamo.estado] || "Estado desconocido",
+  );
+
+  const enlace = crearElementoPrestamo("a", "boton-ver-libro", "Ver libro");
+  enlace.href = `libro.html?id=${encodeURIComponent(libro.id)}`;
+
+  const ficha = document.createElement("details");
+  ficha.className = "ficha-historial";
+  const resumenFicha = document.createElement("summary");
+  resumenFicha.textContent = "Ver ficha técnica e historial";
+  const tituloHistorial = crearElementoPrestamo("h3", null, "Historial de movimientos");
+  const listaHistorial = document.createElement("ol");
+  listaHistorial.className = "historial-lista";
+
+  prestamos.forEach((prestamo, indice) => {
+    listaHistorial.appendChild(crearRegistroHistorial(prestamo, indice));
+  });
+
+  ficha.append(resumenFicha, tituloHistorial, listaHistorial);
+
+  const acciones = crearElementoPrestamo("div", "acciones-prestamo");
+  acciones.appendChild(enlace);
+
+  if (ultimoPrestamo.estado === "APPROVED") {
+    const botonCancelar = crearElementoPrestamo(
+      "button",
+      "boton-cancelar-prestamo",
+      "Cancelar solicitud",
+    );
+    botonCancelar.type = "button";
+    botonCancelar.addEventListener("click", () => {
+      cancelarPrestamo(ultimoPrestamo.id, botonCancelar);
+    });
+    acciones.appendChild(botonCancelar);
+  }
+
+  informacion.append(estadoActual, titulo, autor, resumen, ficha, acciones);
+  tarjeta.append(portada, informacion);
+  return tarjeta;
+}
+
+function renderizarPrestamos(prestamos) {
+  const grupos = agruparPrestamosPorLibro(prestamos);
+
+  if (grupos.length === 0) {
+    const vacio = crearElementoPrestamo("div", "sin-prestamos");
+    vacio.append(
+      crearElementoPrestamo("h2", null, "Todavía no tenés libros registrados"),
+      crearElementoPrestamo(
+        "p",
+        null,
+        "Cuando solicites un libro, vas a poder consultar acá su estado y todo tu historial.",
+      ),
+    );
+    const enlace = crearElementoPrestamo("a", "boton-catalogo", "Explorar catálogo");
+    enlace.href = "catalogo.html";
+    vacio.appendChild(enlace);
+    contenedorPrestamos.replaceChildren(vacio);
+    return 0;
+  }
+
+  const fragmento = document.createDocumentFragment();
+  grupos.forEach((grupo) => fragmento.appendChild(crearTarjetaLibro(grupo)));
   contenedorPrestamos.replaceChildren(fragmento);
+  return grupos.length;
 }
 
 function actualizarResumenPrestamos(cantidad) {
   const contadorResumen = document.getElementById("contador-resumen");
-
-  if (contadorResumen) {
-    contadorResumen.textContent = cantidad;
-  }
+  if (contadorResumen) contadorResumen.textContent = String(cantidad);
 }
 
 async function cancelarPrestamo(prestamoId, boton) {
   const confirmar = window.confirm(
-    "¿Estás seguro de que querés cancelar este préstamo?",
+    "¿Estás seguro de que querés cancelar esta solicitud? El movimiento quedará guardado en tu historial.",
   );
-
   if (!confirmar) return;
 
   const token = obtenerToken();
-
   if (!token) {
     window.location.href = "login.html";
     return;
@@ -233,35 +222,34 @@ async function cancelarPrestamo(prestamoId, boton) {
 
   boton.disabled = true;
   boton.textContent = "Cancelando...";
+  mostrarMensajePrestamos("Estamos cancelando la solicitud…");
 
   try {
     const respuesta = await fetch(
       `/api/prestamos/${encodeURIComponent(prestamoId)}/cancelar`,
       {
         method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       },
     );
-
     const datos = await respuesta.json();
 
     if (respuesta.status === 401) {
       cerrarSesion();
       throw new Error("Tu sesión expiró. Iniciá sesión nuevamente.");
     }
-
     if (!respuesta.ok) {
-      throw new Error(datos.error || "No se pudo cancelar el préstamo.");
+      throw new Error(datos.error || "No se pudo cancelar la solicitud.");
     }
 
     await cargarMisPrestamos();
+    mostrarMensajePrestamos(
+      datos.mensaje || "Solicitud cancelada. El movimiento quedó registrado en tu historial.",
+      "exito",
+    );
   } catch (error) {
     console.error("Error al cancelar el préstamo:", error);
-
-    window.alert(error.message || "Ocurrió un error al cancelar el préstamo.");
-
+    mostrarMensajePrestamos(error.message || "No se pudo cancelar la solicitud.", "error");
     boton.disabled = false;
     boton.textContent = "Cancelar solicitud";
   }
@@ -272,79 +260,65 @@ async function cargarMisPrestamos() {
 
   if (!token) {
     contenedorPrestamos.replaceChildren();
-
     const contenedor = crearElementoPrestamo("div", "sin-prestamos");
-
     const titulo = crearElementoPrestamo(
       "h2",
       null,
       "Iniciá sesión para consultar tus préstamos",
     );
-
     const enlace = crearElementoPrestamo("a", null, "Ingresar");
-
     enlace.href = "login.html";
-
     contenedor.append(titulo, enlace);
-
     contenedorPrestamos.appendChild(contenedor);
-
     actualizarResumenPrestamos(0);
-
     return;
   }
 
   const respuesta = await fetch("/api/prestamos/mis-prestamos", {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { Authorization: `Bearer ${token}` },
   });
-
   const datos = await respuesta.json();
 
-  if (respuesta.status === 401) {
+  if (respuesta.status === 401 || respuesta.status === 403) {
     cerrarSesion();
-
-    throw new Error("Tu sesión expiró. Iniciá sesión nuevamente.");
+    throw new Error("Tu sesión expiró o no tenés permisos para consultar estos préstamos.");
   }
-
   if (!respuesta.ok) {
     throw new Error(datos.error || "No se pudieron consultar tus préstamos.");
   }
-
   if (!Array.isArray(datos.prestamos)) {
     throw new Error("La respuesta de préstamos no es válida.");
   }
 
-  renderizarPrestamos(datos.prestamos);
-
-  actualizarResumenPrestamos(datos.total);
+  const cantidadLibros = renderizarPrestamos(datos.prestamos);
+  actualizarResumenPrestamos(cantidadLibros);
+  return cantidadLibros;
 }
 
 async function iniciarPrestamos() {
   if (!contenedorPrestamos) return;
 
-  const mensajeCarga = crearElementoPrestamo(
-    "p",
-    "estado-carga",
-    "Cargando tus préstamos...",
-  );
+  const usuario = await obtenerPerfil();
+  if (usuario?.role === "ADMIN") {
+    window.location.replace("admin-prestamos.html");
+    return;
+  }
 
-  contenedorPrestamos.replaceChildren(mensajeCarga);
+  contenedorPrestamos.replaceChildren(
+    crearElementoPrestamo("p", "estado-carga", "Cargando tus préstamos..."),
+  );
 
   try {
     await cargarMisPrestamos();
   } catch (error) {
     console.error("No se pudieron cargar los préstamos:", error);
-
-    const mensaje = crearElementoPrestamo(
-      "p",
-      "estado-error",
-      error.message || "Ocurrió un error al cargar tus préstamos.",
+    contenedorPrestamos.replaceChildren(
+      crearElementoPrestamo(
+        "p",
+        "estado-error",
+        error.message || "Ocurrió un error al cargar tus préstamos.",
+      ),
     );
-
-    contenedorPrestamos.replaceChildren(mensaje);
-
     actualizarResumenPrestamos(0);
   }
 }
