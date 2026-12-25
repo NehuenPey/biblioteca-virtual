@@ -34,6 +34,7 @@ const FRONTEND_PAGES = [
   "contacto.html",
   "login.html",
   "registro.html",
+  "admin-prestamos.html",
 ];
 
 app.get("/", (req, res) => {
