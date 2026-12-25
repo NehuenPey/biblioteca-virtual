@@ -398,3 +398,154 @@ main { width: min(1240px, 90%); margin: 0 auto; }
   font-weight: 800;
   user-select: none;
 }
+
+
+/* Panel administrativo de préstamos */
+.admin-prestamos {
+  padding: 58px 0 90px;
+}
+.admin-encabezado {
+  margin-bottom: 30px;
+  padding: clamp(32px, 5vw, 58px);
+  border-radius: 30px;
+  background: var(--blue);
+}
+.admin-encabezado h1 {
+  margin-bottom: 12px;
+  font-size: clamp(2.4rem, 5vw, 4rem);
+}
+.admin-encabezado p {
+  max-width: 680px;
+}
+.admin-panel {
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--white);
+}
+.admin-toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.admin-toolbar label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--ink);
+  font-size: .82rem;
+  font-weight: 800;
+}
+.admin-toolbar select {
+  min-width: min(100%, 300px);
+  min-height: 44px;
+  padding: 9px 34px 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fbfbfa;
+  color: var(--ink);
+}
+.admin-boton-secundario,
+.admin-boton-principal,
+.admin-boton-peligro {
+  min-height: 42px;
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.admin-boton-secundario {
+  border: 1px solid var(--line);
+  background: var(--blue);
+  color: var(--ink);
+}
+.admin-boton-principal {
+  background: var(--ink);
+  color: var(--white);
+}
+.admin-boton-peligro {
+  background: #f8e2df;
+  color: #995a56;
+}
+.admin-mensaje {
+  min-height: 24px;
+  margin-bottom: 12px;
+  font-size: .84rem;
+}
+.admin-mensaje-error { color: #a65e5a; font-weight: 700; }
+.admin-mensaje-exito { color: #4e7148; font-weight: 700; }
+.admin-lista {
+  display: grid;
+  gap: 15px;
+}
+.admin-tarjeta {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+}
+.admin-tarjeta-encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 15px;
+}
+.admin-tarjeta-encabezado h2 {
+  font-size: 1.2rem;
+}
+.admin-estado {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 99px;
+  background: var(--lilac);
+  color: var(--ink);
+  font-size: .68rem;
+  font-weight: 800;
+}
+.admin-estado-approved { background: var(--yellow); }
+.admin-estado-active { background: var(--green); }
+.admin-estado-overdue,
+.admin-estado-rejected { background: #f8e2df; color: #995a56; }
+.admin-estado-returned { background: #e4edf6; }
+.admin-estado-cancelled { background: #eee; color: #666; }
+.admin-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 20px;
+}
+.admin-dato {
+  overflow-wrap: anywhere;
+  font-size: .82rem;
+}
+.admin-dato strong { color: var(--ink); }
+.admin-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 17px;
+}
+.admin-sin-acciones,
+.admin-vacio {
+  color: var(--muted);
+  font-size: .84rem;
+}
+.auth-nav-admin {
+  color: var(--orange) !important;
+  font-weight: 800 !important;
+  text-decoration: none;
+}
+.auth-nav-admin:hover { text-decoration: underline; }
+@media (max-width: 680px) {
+  .admin-prestamos { padding: 28px 0 65px; }
+  .admin-panel { padding: 17px; }
+  .admin-toolbar { align-items: stretch; flex-direction: column; }
+  .admin-toolbar select { width: 100%; }
+  .admin-boton-secundario { align-self: flex-start; }
+  .admin-tarjeta-encabezado { flex-direction: column; }
+  .admin-datos { grid-template-columns: 1fr; }
+}
