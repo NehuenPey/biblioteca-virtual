@@ -1,6 +1,10 @@
-const contenedorAdminPrestamos = document.getElementById("lista-admin-prestamos");
+const contenedorAdminPrestamos = document.getElementById(
+  "lista-admin-prestamos",
+);
 const filtroEstadoPrestamo = document.getElementById("filtro-estado-prestamo");
-const mensajeAdminPrestamos = document.getElementById("mensaje-admin-prestamos");
+const mensajeAdminPrestamos = document.getElementById(
+  "mensaje-admin-prestamos",
+);
 
 const ETIQUETAS_ESTADO_ADMIN = {
   PENDING: "Pendiente de aprobación",
@@ -17,7 +21,9 @@ let prestamosAdmin = [];
 function crearElementoAdmin(etiqueta, clase, texto) {
   const elemento = document.createElement(etiqueta);
 
-  if (clase) elemento.classList.add(clase);
+  if (clase) {
+    elemento.classList.add(...clase.split(/\s+/).filter(Boolean));
+  }
   if (texto !== undefined && texto !== null) elemento.textContent = texto;
 
   return elemento;
@@ -85,7 +91,10 @@ function crearTarjetaPrestamoAdmin(prestamo) {
     crearDatoAdmin("Inventario", prestamo.bookCopy?.codigoInventario),
     crearDatoAdmin("Solicitud", formatearFechaAdmin(prestamo.fechaSolicitud)),
     crearDatoAdmin("Entrega", formatearFechaAdmin(prestamo.fechaPrestamo)),
-    crearDatoAdmin("Vencimiento", formatearFechaAdmin(prestamo.fechaVencimiento)),
+    crearDatoAdmin(
+      "Vencimiento",
+      formatearFechaAdmin(prestamo.fechaVencimiento),
+    ),
     crearDatoAdmin("Devolución", formatearFechaAdmin(prestamo.fechaDevolucion)),
   );
 
@@ -121,7 +130,11 @@ function crearTarjetaPrestamoAdmin(prestamo) {
 
   if (acciones.childElementCount === 0) {
     acciones.appendChild(
-      crearElementoAdmin("span", "admin-sin-acciones", "No hay acciones pendientes."),
+      crearElementoAdmin(
+        "span",
+        "admin-sin-acciones",
+        "No hay acciones pendientes.",
+      ),
     );
   }
 
@@ -183,7 +196,10 @@ async function cargarPrestamosAdmin() {
     }
 
     if (respuesta.status === 403) {
-      mostrarMensajeAdmin("No tenés permisos para acceder a esta sección.", "error");
+      mostrarMensajeAdmin(
+        "No tenés permisos para acceder a esta sección.",
+        "error",
+      );
       contenedorAdminPrestamos.replaceChildren();
       return;
     }
@@ -201,7 +217,10 @@ async function cargarPrestamosAdmin() {
     mostrarMensajeAdmin(`Se encontraron ${datos.total} préstamos.`);
   } catch (error) {
     console.error("Error al cargar préstamos administrativos:", error);
-    mostrarMensajeAdmin(error.message || "No se pudieron cargar los préstamos.", "error");
+    mostrarMensajeAdmin(
+      error.message || "No se pudieron cargar los préstamos.",
+      "error",
+    );
     contenedorAdminPrestamos.replaceChildren();
   }
 }
@@ -248,11 +267,17 @@ async function ejecutarAccionAdmin(prestamoId, accion) {
       throw new Error(datos.error || "No se pudo completar la operación.");
     }
 
-    mostrarMensajeAdmin(datos.mensaje || "Operación registrada correctamente.", "exito");
+    mostrarMensajeAdmin(
+      datos.mensaje || "Operación registrada correctamente.",
+      "exito",
+    );
     await cargarPrestamosAdmin();
   } catch (error) {
     console.error("Error en la operación administrativa:", error);
-    mostrarMensajeAdmin(error.message || "No se pudo completar la operación.", "error");
+    mostrarMensajeAdmin(
+      error.message || "No se pudo completar la operación.",
+      "error",
+    );
   }
 }
 
@@ -265,7 +290,10 @@ async function iniciarPanelAdmin() {
   const usuario = await obtenerPerfil();
 
   if (!usuario || usuario.role !== "ADMIN") {
-    mostrarMensajeAdmin("Esta sección es exclusiva para administradores.", "error");
+    mostrarMensajeAdmin(
+      "Esta sección es exclusiva para administradores.",
+      "error",
+    );
     contenedorAdminPrestamos.replaceChildren();
     window.setTimeout(() => {
       window.location.replace(usuario ? "index.html" : "login.html");
