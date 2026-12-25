@@ -1,13 +1,9 @@
 function logger(req, res, next) {
+  const fecha = new Date().toISOString();
 
-    const fecha = new Date().toISOString();
+  console.log(`[${fecha}] ${req.method} ${req.path}`);
 
-    console.log(
-        `[${fecha}] ${req.method} ${req.originalUrl}`
-    );
-
-    next();
+  next();
 }
-
 
 module.exports = logger;
