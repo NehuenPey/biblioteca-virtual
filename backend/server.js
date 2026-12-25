@@ -57,9 +57,19 @@ app.use((req, res) => {
 
 // Manejo centralizado de errores.
 app.use((err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+    return res.status(400).json({
+      error: "El cuerpo de la solicitud contiene JSON inválido.",
+    });
+  }
+
   console.error(err);
 
-  res.status(500).json({
+  return res.status(500).json({
     error: "Error interno del servidor",
   });
 });
