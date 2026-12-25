@@ -105,6 +105,58 @@ function crearRegistroHistorial(prestamo, indice) {
   return registro;
 }
 
+
+function cerrarModalHistorial() {
+  const modal = document.getElementById("modal-historial-prestamo");
+  if (modal?.open) modal.close();
+}
+
+function abrirModalHistorial(grupo) {
+  document.getElementById("modal-historial-prestamo")?.remove();
+
+  const modal = document.createElement("dialog");
+  modal.id = "modal-historial-prestamo";
+  modal.className = "modal-historial";
+  modal.setAttribute("aria-labelledby", "modal-historial-titulo");
+
+  const panel = crearElementoPrestamo("section", "modal-historial-panel");
+  const encabezado = crearElementoPrestamo("header", "modal-historial-encabezado");
+  const titulo = crearElementoPrestamo("h2", null, grupo.libro.titulo || "Ficha del libro");
+  titulo.id = "modal-historial-titulo";
+  const cerrar = crearElementoPrestamo("button", "modal-historial-cerrar", "Cerrar");
+  cerrar.type = "button";
+  cerrar.addEventListener("click", cerrarModalHistorial);
+  encabezado.append(titulo, cerrar);
+
+  const datosLibro = crearElementoPrestamo("div", "modal-historial-libro");
+  datosLibro.append(
+    crearDatoPrestamo("Autor", grupo.libro.autor),
+    crearDatoPrestamo("Editorial", grupo.libro.editorial),
+    crearDatoPrestamo("ISBN", grupo.libro.isbn),
+  );
+
+  const resumen = crearElementoPrestamo(
+    "p",
+    "resumen-historial",
+    `${grupo.prestamos.length} solicitud(es) · ${grupo.prestamos.filter(p => p.fechaPrestamo).length} retiro(s) · ${grupo.prestamos.filter(p => p.fechaDevolucion).length} devolución(es)`,
+  );
+  const tituloHistorial = crearElementoPrestamo("h3", null, "Historial de movimientos");
+  const lista = document.createElement("ol");
+  lista.className = "historial-lista";
+
+  [...grupo.prestamos].reverse().forEach((prestamo, indice) => {
+    lista.appendChild(crearRegistroHistorial(prestamo, indice));
+  });
+
+  panel.append(encabezado, datosLibro, resumen, tituloHistorial, lista);
+  modal.appendChild(panel);
+  modal.addEventListener("click", (evento) => {
+    if (evento.target === modal) cerrarModalHistorial();
+  });
+  document.body.appendChild(modal);
+  modal.showModal();
+}
+
 function crearTarjetaLibro(grupo) {
   const { libro, prestamos } = grupo;
   const tarjeta = crearElementoPrestamo("article", "tarjeta-prestamo");
@@ -142,19 +194,13 @@ function crearTarjetaLibro(grupo) {
   const enlace = crearElementoPrestamo("a", "boton-ver-libro", "Ver libro");
   enlace.href = `libro.html?id=${encodeURIComponent(libro.id)}`;
 
-  const ficha = document.createElement("details");
-  ficha.className = "ficha-historial";
-  const resumenFicha = document.createElement("summary");
-  resumenFicha.textContent = "Ver ficha técnica e historial";
-  const tituloHistorial = crearElementoPrestamo("h3", null, "Historial de movimientos");
-  const listaHistorial = document.createElement("ol");
-  listaHistorial.className = "historial-lista";
-
-  [...prestamos].reverse().forEach((prestamo, indice) => {
-    listaHistorial.appendChild(crearRegistroHistorial(prestamo, indice));
-  });
-
-  ficha.append(resumenFicha, tituloHistorial, listaHistorial);
+  const botonFicha = crearElementoPrestamo(
+    "button",
+    "boton-ficha-historial",
+    "Ver ficha técnica e historial",
+  );
+  botonFicha.type = "button";
+  botonFicha.addEventListener("click", () => abrirModalHistorial(grupo));
 
   const acciones = crearElementoPrestamo("div", "acciones-prestamo");
   acciones.appendChild(enlace);
@@ -172,7 +218,7 @@ function crearTarjetaLibro(grupo) {
     acciones.appendChild(botonCancelar);
   }
 
-  informacion.append(estadoActual, titulo, autor, resumen, ficha, acciones);
+  informacion.append(estadoActual, titulo, autor, resumen, botonFicha, acciones);
   tarjeta.append(portada, informacion);
   return tarjeta;
 }
