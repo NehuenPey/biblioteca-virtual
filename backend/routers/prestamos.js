@@ -3,27 +3,12 @@ const prisma = require("../src/config/database");
 
 const verificarToken = require("../middlewares/verificarToken");
 const verificarRol = require("../middlewares/verificarRol");
+const actualizarPrestamosVencidos = require("../src/services/actualizarPrestamosVencidos");
 
 const router = express.Router();
 
 const ESTADOS_ABIERTOS = ["PENDING", "APPROVED", "ACTIVE", "OVERDUE"];
 const DIAS_PRESTAMO = 14;
-
-async function actualizarPrestamosVencidos() {
-  const ahora = new Date();
-
-  await prisma.loan.updateMany({
-    where: {
-      estado: "ACTIVE",
-      fechaVencimiento: {
-        lt: ahora,
-      },
-    },
-    data: {
-      estado: "OVERDUE",
-    },
-  });
-}
 
 // POST /api/prestamos
 // Registra una solicitud de préstamo.
@@ -156,7 +141,7 @@ router.get(
   verificarRol("READER"),
   async (req, res) => {
     try {
-       await actualizarPrestamosVencidos();
+      await actualizarPrestamosVencidos();
       const prestamos = await prisma.loan.findMany({
         where: {
           userId: req.usuario.id,
