@@ -327,55 +327,71 @@ router.delete("/:id", verificarToken, verificarRol("ADMIN"), async (req, res) =>
   const { id } = req.params;
 
   try {
-    const libro = await prisma.book.findUnique({
-      where: { id },
-      include: {
-        copies: {
+    await prisma.$transaction(
+      async (tx) => {
+        const libro = await tx.book.findUnique({
+          where: { id },
           include: {
-            loans: {
-              select: {
-                id: true,
+            copies: {
+              include: {
+                loans: {
+                  select: {
+                    id: true,
+                  },
+                },
               },
             },
           },
-        },
+        });
+
+        if (!libro) {
+          throw new Error("LIBRO_NO_EXISTE");
+        }
+
+        const tienePrestamos = libro.copies.some(
+          (copia) => copia.loans.length > 0,
+        );
+
+        if (tienePrestamos) {
+          throw new Error("LIBRO_CON_PRESTAMOS");
+        }
+
+        await tx.bookCopy.deleteMany({
+          where: { bookId: id },
+        });
+
+        await tx.book.delete({
+          where: { id },
+        });
       },
-    });
-
-    if (!libro) {
-      return res.status(404).json({
-        error: "Libro no encontrado.",
-      });
-    }
-
-    const tienePrestamos = libro.copies.some((copia) => copia.loans.length > 0);
-
-    if (tienePrestamos) {
-      return res.status(409).json({
-        error:
-          "No se puede eliminar el libro porque tiene préstamos registrados.",
-      });
-    }
-
-    await prisma.$transaction(async (tx) => {
-      await tx.bookCopy.deleteMany({
-        where: {
-          bookId: id,
-        },
-      });
-
-      await tx.book.delete({
-        where: {
-          id,
-        },
-      });
-    });
+      {
+        isolationLevel: "Serializable",
+      },
+    );
 
     return res.json({
       mensaje: "Libro eliminado correctamente.",
       id,
     });
   } catch (error) {
+    if (error.message === "LIBRO_NO_EXISTE" || error.code === "P2025") {
+      return res.status(404).json({
+        error: "Libro no encontrado.",
+      });
+    }
+
+    if (error.message === "LIBRO_CON_PRESTAMOS" || error.code === "P2003") {
+      return res.status(409).json({
+        error: "No se puede eliminar el libro porque tiene préstamos registrados.",
+      });
+    }
+
+    if (error.code === "P2034") {
+      return res.status(409).json({
+        error: "El libro fue modificado simultáneamente. Intentá nuevamente.",
+      });
+    }
+
     console.error("Error al eliminar libro:", error);
 
     return res.status(500).json({
