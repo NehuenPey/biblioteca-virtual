@@ -102,7 +102,7 @@ function crearTarjetaPrestamoAdmin(prestamo) {
 
   if (prestamo.estado === "APPROVED") {
     acciones.appendChild(
-      crearBotonAccion("Registrar entrega", "admin-boton-principal", () =>
+      crearBotonAccion("Registrar entrega", "admin-boton-principal", (boton) =>
         ejecutarAccionAdmin(prestamo.id, "entregar", boton),
       ),
     );
@@ -110,7 +110,7 @@ function crearTarjetaPrestamoAdmin(prestamo) {
 
   if (prestamo.estado === "ACTIVE" || prestamo.estado === "OVERDUE") {
     acciones.appendChild(
-      crearBotonAccion("Registrar devolución", "admin-boton-principal", () =>
+      crearBotonAccion("Registrar devolución", "admin-boton-principal", (boton) =>
         ejecutarAccionAdmin(prestamo.id, "devolver", boton),
       ),
     );
@@ -119,10 +119,10 @@ function crearTarjetaPrestamoAdmin(prestamo) {
   // Compatibilidad con solicitudes antiguas anteriores a la aprobación automática.
   if (prestamo.estado === "PENDING") {
     acciones.append(
-      crearBotonAccion("Aprobar", "admin-boton-principal", () =>
+      crearBotonAccion("Aprobar", "admin-boton-principal", (boton) =>
         ejecutarAccionAdmin(prestamo.id, "aprobar", boton),
       ),
-      crearBotonAccion("Rechazar", "admin-boton-peligro", () =>
+      crearBotonAccion("Rechazar", "admin-boton-peligro", (boton) =>
         ejecutarAccionAdmin(prestamo.id, "rechazar", boton),
       ),
     );
