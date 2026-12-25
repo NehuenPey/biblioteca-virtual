@@ -102,16 +102,31 @@ router.get("/libros/:id/ejemplares", async (req, res) => {
       estado: true,
       createdAt: true,
       updatedAt: true,
+      loans: {
+        where: {
+          estado: {
+            in: ESTADOS_CON_PRESTAMO,
+          },
+        },
+        select: {
+          id: true,
+        },
+      },
     },
     orderBy: {
       createdAt: "asc",
     },
   });
 
+  const ejemplaresFormateados = ejemplares.map(({ loans, ...ejemplar }) => ({
+    ...ejemplar,
+    disponible: ejemplar.estado === "AVAILABLE" && loans.length === 0,
+  }));
+
   return res.json({
     libroId: bookId,
-    total: ejemplares.length,
-    ejemplares,
+    total: ejemplaresFormateados.length,
+    ejemplares: ejemplaresFormateados,
   });
 });
 
