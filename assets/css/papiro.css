@@ -549,3 +549,32 @@ main { width: min(1240px, 90%); margin: 0 auto; }
   .admin-tarjeta-encabezado { flex-direction: column; }
   .admin-datos { grid-template-columns: 1fr; }
 }
+
+
+/* Estados y acciones del historial de préstamos */
+.estado-pendiente { background: var(--yellow); color: #78602c; }
+.estado-aprobado { background: var(--blue); color: #425a75; }
+.estado-activo { background: var(--green); color: #4e7148; }
+.estado-vencido,
+.estado-rechazado { background: #f8e2df; color: #995a56; }
+.estado-devuelto { background: #e4edf6; color: #425a75; }
+.estado-cancelado { background: #ededed; color: #666; }
+.boton-cancelar-prestamo {
+  min-height: 40px;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 99px;
+  background: #f8e2df;
+  color: #995a56;
+  font-size: .73rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.boton-cancelar-prestamo:disabled { opacity: .55; cursor: not-allowed; }
+.mensaje-prestamo {
+  min-height: 22px;
+  margin-top: 12px;
+  font-size: .84rem;
+}
+.mensaje-prestamo-exito { color: #4e7148; font-weight: 700; }
+.mensaje-prestamo-error { color: #a65e5a; font-weight: 700; }
