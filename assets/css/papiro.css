@@ -578,3 +578,10 @@ main { width: min(1240px, 90%); margin: 0 auto; }
 }
 .mensaje-prestamo-exito { color: #4e7148; font-weight: 700; }
 .mensaje-prestamo-error { color: #a65e5a; font-weight: 700; }
+
+.seccion-prestamos { padding: 65px 0 75px; }
+.titulo-prestamos { margin-bottom: 28px; }
+.titulo-prestamos h2 { margin-bottom: 8px; font-size: 2.2rem; }
+@media (max-width: 680px) {
+  .seccion-prestamos { padding: 45px 0; }
+}
