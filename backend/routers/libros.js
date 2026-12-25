@@ -5,6 +5,8 @@ const verificarRol = require("../middlewares/verificarRol");
 
 const router = express.Router();
 
+const ESTADOS_PRESTAMOS_ABIERTOS = ["PENDING", "APPROVED", "ACTIVE", "OVERDUE"];
+
 // Convierte un registro de PostgreSQL al formato que espera el frontend.
 function formatearLibro(libro) {
   return {
@@ -18,7 +20,9 @@ function formatearLibro(libro) {
     destacado: libro.destacado,
     sinopsis: libro.sinopsis,
     portada: libro.portada,
-    disponible: libro.copies.some((copia) => copia.estado === "AVAILABLE"),
+    disponible: libro.copies.some(
+      (copia) => copia.estado === "AVAILABLE" && copia.loans.length === 0,
+    ),
   };
 }
 
@@ -30,6 +34,16 @@ router.get("/", async (req, res) => {
       copies: {
         select: {
           estado: true,
+          loans: {
+            where: {
+              estado: {
+                in: ESTADOS_PRESTAMOS_ABIERTOS,
+              },
+            },
+            select: {
+              id: true,
+            },
+          },
         },
       },
     },
@@ -54,6 +68,16 @@ router.get("/:id", async (req, res) => {
       copies: {
         select: {
           estado: true,
+          loans: {
+            where: {
+              estado: {
+                in: ESTADOS_PRESTAMOS_ABIERTOS,
+              },
+            },
+            select: {
+              id: true,
+            },
+          },
         },
       },
     },
@@ -121,10 +145,20 @@ router.post("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
       },
       include: {
         copies: {
-          select: {
-            estado: true,
+        select: {
+          estado: true,
+          loans: {
+            where: {
+              estado: {
+                in: ESTADOS_PRESTAMOS_ABIERTOS,
+              },
+            },
+            select: {
+              id: true,
+            },
           },
         },
+      },
       },
     });
 
@@ -234,10 +268,20 @@ router.put("/:id", verificarToken, verificarRol("ADMIN"), async (req, res) => {
       data: datos,
       include: {
         copies: {
-          select: {
-            estado: true,
+        select: {
+          estado: true,
+          loans: {
+            where: {
+              estado: {
+                in: ESTADOS_PRESTAMOS_ABIERTOS,
+              },
+            },
+            select: {
+              id: true,
+            },
           },
         },
+      },
       },
     });
 
