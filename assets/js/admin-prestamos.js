@@ -268,17 +268,19 @@ async function ejecutarAccionAdmin(prestamoId, accion, boton) {
       throw new Error(datos.error || "No se pudo completar la operación.");
     }
 
-    mostrarMensajeAdmin(
+    await cargarPrestamosAdmin(
       datos.mensaje || "Operación registrada correctamente.",
-      "exito",
     );
-    await cargarPrestamosAdmin();
   } catch (error) {
     console.error("Error en la operación administrativa:", error);
     mostrarMensajeAdmin(
       error.message || "No se pudo completar la operación.",
       "error",
     );
+    if (boton) {
+      boton.disabled = false;
+      boton.textContent = "Reintentar";
+    }
   }
 }
 
