@@ -150,7 +150,7 @@ function crearTarjetaLibro(grupo) {
   const listaHistorial = document.createElement("ol");
   listaHistorial.className = "historial-lista";
 
-  prestamos.forEach((prestamo, indice) => {
+  [...prestamos].reverse().forEach((prestamo, indice) => {
     listaHistorial.appendChild(crearRegistroHistorial(prestamo, indice));
   });
 
