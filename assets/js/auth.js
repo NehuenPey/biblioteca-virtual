@@ -205,32 +205,91 @@ function configurarFormularioRegistro() {
     }
   });
 }
+function contarLibrosUnicos(prestamos) {
+  const libros = new Set();
+
+  prestamos.forEach((prestamo) => {
+    const libroId =
+      prestamo.bookCopy?.book?.id ||
+      prestamo.bookId ||
+      prestamo.bookCopyId ||
+      prestamo.id;
+
+    if (libroId) libros.add(libroId);
+  });
+
+  return libros.size;
+}
+
+function mostrarNotificacionGlobal(mensaje, tipo = "exito") {
+  const anterior = document.getElementById("notificacion-global");
+  if (anterior) anterior.remove();
+
+  const notificacion = document.createElement("div");
+  notificacion.id = "notificacion-global";
+  notificacion.setAttribute("role", "status");
+  notificacion.setAttribute("aria-live", "polite");
+  notificacion.textContent = mensaje;
+
+  Object.assign(notificacion.style, {
+    position: "fixed",
+    right: "24px",
+    bottom: "24px",
+    zIndex: "9999",
+    maxWidth: "min(420px, calc(100vw - 32px))",
+    padding: "14px 18px",
+    borderRadius: "14px",
+    color: "#fff",
+    background: tipo === "error" ? "#9f3f4b" : "#26344a",
+    boxShadow: "0 12px 32px rgba(20, 30, 45, .22)",
+    fontSize: "14px",
+    fontWeight: "600",
+    lineHeight: "1.5",
+  });
+
+  document.body.appendChild(notificacion);
+  window.setTimeout(() => notificacion.remove(), 4500);
+}
+
 async function actualizarContadorPrestamos(usuario) {
   const contador = document.getElementById("contador-prestamos");
+  const enlaceContador = contador?.closest(".contador");
+  const enlaceMenuPrestamos = document.querySelector('.menu a[href="prestamos.html"]');
 
-  if (!contador) return;
+  if (usuario?.role === "ADMIN") {
+    enlaceContador?.remove();
+    enlaceMenuPrestamos?.closest("li")?.remove();
+    return;
+  }
 
-  contador.textContent = "0";
+  if (!contador || usuario?.role !== "READER") {
+    if (enlaceContador) enlaceContador.hidden = true;
+    return;
+  }
 
-  if (!usuario || usuario.role !== "READER") return;
+  enlaceContador.hidden = false;
+  contador.textContent = "…";
 
   const token = obtenerToken();
-
-  if (!token) return;
+  if (!token) {
+    contador.textContent = "0";
+    return;
+  }
 
   try {
     const respuesta = await fetch("/api/prestamos/mis-prestamos", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
     });
 
-    if (respuesta.status === 401) {
+    if (respuesta.status === 401 || respuesta.status === 403) {
       cerrarSesion();
+      contador.textContent = "0";
       return;
     }
 
-    if (!respuesta.ok) return;
+    if (!respuesta.ok) {
+      throw new Error(`La API respondió con estado ${respuesta.status}.`);
+    }
 
     const datos = await respuesta.json();
 
@@ -238,14 +297,10 @@ async function actualizarContadorPrestamos(usuario) {
       throw new Error("La respuesta de préstamos no es válida.");
     }
 
-    const estadosVigentes = ["PENDING", "APPROVED", "ACTIVE", "OVERDUE"];
-    const cantidad = datos.prestamos.filter((prestamo) =>
-      estadosVigentes.includes(prestamo.estado),
-    ).length;
-
-    contador.textContent = String(cantidad);
+    contador.textContent = String(contarLibrosUnicos(datos.prestamos));
   } catch (error) {
     console.error("No se pudo actualizar el contador de préstamos:", error);
+    contador.textContent = "—";
   }
 }
 
@@ -270,8 +325,18 @@ async function actualizarNavegacionAuth() {
     botonCerrarSesion.className = "auth-nav-boton";
 
     botonCerrarSesion.addEventListener("click", () => {
+      const confirmar = window.confirm(
+        "¿Estás seguro de que querés cerrar tu sesión?",
+      );
+
+      if (!confirmar) return;
+
       cerrarSesion();
-      actualizarNavegacionAuth();
+      sessionStorage.setItem(
+        "papiroMensajeFlash",
+        "Sesión cerrada correctamente.",
+      );
+      window.location.replace("index.html");
     });
 
     if (usuario.role === "ADMIN") {
@@ -295,6 +360,16 @@ async function actualizarNavegacionAuth() {
   contenedor.appendChild(enlaceLogin);
 }
 
+function mostrarMensajeFlash() {
+  const mensaje = sessionStorage.getItem("papiroMensajeFlash");
+
+  if (!mensaje) return;
+
+  sessionStorage.removeItem("papiroMensajeFlash");
+  mostrarNotificacionGlobal(mensaje);
+}
+
 configurarFormularioLogin();
 configurarFormularioRegistro();
 actualizarNavegacionAuth();
+mostrarMensajeFlash();
