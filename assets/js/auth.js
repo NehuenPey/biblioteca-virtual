@@ -270,6 +270,14 @@ async function actualizarNavegacionAuth() {
       actualizarNavegacionAuth();
     });
 
+    if (usuario.role === "ADMIN") {
+      const enlaceAdmin = document.createElement("a");
+      enlaceAdmin.href = "admin-prestamos.html";
+      enlaceAdmin.textContent = "Administración";
+      enlaceAdmin.className = "auth-nav-admin";
+      contenedor.appendChild(enlaceAdmin);
+    }
+
     contenedor.append(saludo, botonCerrarSesion);
     return;
   }
