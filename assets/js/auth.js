@@ -315,6 +315,24 @@ async function actualizarNavegacionAuth() {
 
   contenedor.replaceChildren();
 
+  const menu = document.querySelector(".menu");
+  const enlaceFavoritosExistente = menu?.querySelector('a[href="favoritos.html"]')?.closest("li");
+
+  if (usuario?.role === "READER" && menu && !enlaceFavoritosExistente) {
+    const itemFavoritos = document.createElement("li");
+    const enlaceFavoritos = document.createElement("a");
+    enlaceFavoritos.href = "favoritos.html";
+    enlaceFavoritos.textContent = "Mis favoritos";
+    if (window.location.pathname.endsWith("/favoritos.html")) {
+      enlaceFavoritos.classList.add("activo");
+    }
+    itemFavoritos.appendChild(enlaceFavoritos);
+    const itemPrestamos = menu.querySelector('a[href="prestamos.html"]')?.closest("li");
+    menu.insertBefore(itemFavoritos, itemPrestamos || null);
+  } else if (usuario?.role !== "READER") {
+    enlaceFavoritosExistente?.remove();
+  }
+
   if (usuario) {
     const saludo = document.createElement("span");
     saludo.textContent = `Hola, ${usuario.nombre}`;
