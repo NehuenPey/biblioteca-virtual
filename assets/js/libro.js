@@ -670,6 +670,8 @@ function crearTarjetaResena(resena, usuario, resenaPropia, recargar) {
         formulario.dataset.resenaId = resena.id;
         formulario.querySelector('[type="submit"]').textContent = "Guardar cambios";
         formulario.querySelector(".resena-cancelar-edicion").hidden = false;
+        formulario.querySelector("h3").textContent = "Editar tu opinión";
+        formulario.scrollIntoView({ behavior: "smooth", block: "center" });
         formulario.elements.comentario.focus();
       });
       acciones.appendChild(editar);
