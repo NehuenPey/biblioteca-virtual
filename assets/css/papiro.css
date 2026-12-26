@@ -2299,6 +2299,9 @@ main {
   display: grid;
   gap: 22px;
 }
+.formulario-resena[hidden] {
+  display: none !important;
+}
 .formulario-resena {
   display: grid;
   gap: 14px;

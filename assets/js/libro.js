@@ -722,12 +722,15 @@ function crearTarjetaResena(resena, usuario, resenaPropia, recargar) {
       editar.addEventListener("click", () => {
         const formulario = document.getElementById("formulario-resena");
         if (!formulario) return;
+        formulario.hidden = false;
         formulario.elements.calificacion.value = String(resena.calificacion);
         formulario.elements.comentario.value = resena.comentario;
         formulario.dataset.resenaId = resena.id;
         formulario.querySelector('[type="submit"]').textContent =
           "Guardar cambios";
         formulario.querySelector(".resena-cancelar-edicion").hidden = false;
+        formulario.querySelector("h3").textContent = "Editar tu opinión";
+        formulario.scrollIntoView({ behavior: "smooth", block: "center" });
         formulario.elements.comentario.focus();
       });
       acciones.appendChild(editar);
@@ -827,12 +830,19 @@ async function renderizarSeccionResenas(libro, usuario) {
 
       if (usuario?.role === "READER") {
         if (resenaPropia) {
+<<<<<<< HEAD
           const aviso = crearElemento(
             "p",
             "resena-aviso",
             "Ya compartiste tu opinión sobre este libro. Podés editarla o eliminarla.",
           );
           contenido.appendChild(aviso);
+=======
+          const aviso = crearElemento("p", "resena-aviso", "Ya compartiste tu opinión sobre este libro. Podés editarla o eliminarla.");
+          const formularioEdicion = crearFormularioResena(libro, recargar);
+          formularioEdicion.hidden = true;
+          contenido.append(aviso, formularioEdicion);
+>>>>>>> c3deda578fde900da61b6a199859824f3018ab48
         } else {
           contenido.appendChild(crearFormularioResena(libro, recargar));
         }
