@@ -11,6 +11,7 @@ const paginacion = document.getElementById("paginacion");
 const LIBROS_POR_PAGINA = 8;
 let paginaActual = 1;
 let librosFiltrados = [];
+let favoritosUsuario = new Set();
 
 const PARAMETROS_URL = {
   busqueda: "q",
@@ -27,6 +28,42 @@ const ORDENES_VALIDOS = [
   "anio-desc",
   "anio-asc",
 ];
+
+async function cargarFavoritosUsuario() {
+  const usuario = obtenerUsuario();
+  const token = obtenerToken();
+
+  favoritosUsuario.clear();
+
+  if (usuario?.role !== "READER" || !token) {
+    return;
+  }
+
+  try {
+    const respuesta = await fetch("/api/favoritos", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!respuesta.ok) {
+      throw new Error(`Error al cargar favoritos: ${respuesta.status}`);
+    }
+
+    const datos = await respuesta.json();
+
+    if (!Array.isArray(datos.favoritos)) {
+      throw new Error("La respuesta de favoritos no es válida.");
+    }
+
+    favoritosUsuario = new Set(
+      datos.favoritos.map((favorito) => favorito.bookId),
+    );
+  } catch (error) {
+    console.error("No se pudieron cargar los favoritos:", error);
+    mostrarNotificacionGlobal("No pudimos cargar tus favoritos.", "error");
+  }
+}
 
 function leerEstadoURL() {
   const parametros = new URLSearchParams(window.location.search);
@@ -196,7 +233,6 @@ function crearTarjetaLibro(libro) {
 
   // Enlace principal
   const enlace = document.createElement("a");
-
   enlace.href = `libro.html?id=${encodeURIComponent(libro.id)}`;
   enlace.classList.add("tarjeta-enlace");
 
@@ -244,11 +280,94 @@ function crearTarjetaLibro(libro) {
   }
 
   informacion.append(titulo, autor, genero, estado);
-
   enlace.append(contenedorPortada, informacion);
   tarjeta.appendChild(enlace);
 
+  // Botón de favoritos: solo para lectores autenticados
+  if (obtenerUsuario()?.role === "READER") {
+    const botonFavorito = document.createElement("button");
+    botonFavorito.type = "button";
+    botonFavorito.classList.add("boton-favorito");
+
+    const esFavorito = favoritosUsuario.has(libro.id);
+
+    botonFavorito.textContent = esFavorito
+      ? "Quitar de favoritos"
+      : "Agregar a favoritos";
+
+    botonFavorito.setAttribute("aria-pressed", String(esFavorito));
+    botonFavorito.setAttribute(
+      "aria-label",
+      `${botonFavorito.textContent}: ${libro.titulo}`,
+    );
+
+    botonFavorito.addEventListener("click", () => {
+      gestionarFavorito(libro.id, botonFavorito);
+    });
+
+    tarjeta.appendChild(botonFavorito);
+  }
+
   return tarjeta;
+}
+
+async function gestionarFavorito(bookId, boton) {
+  const token = obtenerToken();
+
+  if (!token) {
+    mostrarNotificacionGlobal(
+      "Iniciá sesión para administrar tus favoritos.",
+      "error",
+    );
+    return;
+  }
+
+  const yaEsFavorito = favoritosUsuario.has(bookId);
+
+  boton.disabled = true;
+
+  try {
+    const respuesta = await fetch(
+      `/api/favoritos/${encodeURIComponent(bookId)}`,
+      {
+        method: yaEsFavorito ? "DELETE" : "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok) {
+      throw new Error(datos.error || "No se pudo actualizar el favorito.");
+    }
+
+    if (yaEsFavorito) {
+      favoritosUsuario.delete(bookId);
+    } else {
+      favoritosUsuario.add(bookId);
+    }
+
+    const esFavorito = favoritosUsuario.has(bookId);
+
+    boton.textContent = esFavorito
+      ? "Quitar de favoritos"
+      : "Agregar a favoritos";
+
+    boton.setAttribute("aria-pressed", String(esFavorito));
+
+    mostrarNotificacionGlobal(
+      esFavorito
+        ? "Libro agregado a favoritos."
+        : "Libro eliminado de favoritos.",
+    );
+  } catch (error) {
+    console.error("Error al gestionar favorito:", error);
+    mostrarNotificacionGlobal(error.message, "error");
+  } finally {
+    boton.disabled = false;
+  }
 }
 
 function renderizarLibros() {
@@ -439,7 +558,6 @@ window.addEventListener("popstate", () => {
 
 async function iniciarCatalogo() {
   mostrarEstado("Cargando catálogo...");
-
   resumenResultados.textContent = "Cargando libros...";
 
   try {
@@ -449,16 +567,13 @@ async function iniciarCatalogo() {
 
     cargarOpcionesGenero(librosCargados);
 
+    await cargarFavoritosUsuario();
+
     aplicarEstadoURL();
   } catch (error) {
     console.error("Error al iniciar el catálogo:", error);
-
-    mostrarErrorCarga(contenedorLibros);
-
-    resumenResultados.textContent = "No se pudo obtener el catálogo.";
-    totalLibros.textContent = "—";
-
-    paginacion.hidden = true;
+    mostrarEstado("No se pudo cargar el catálogo. Intentá nuevamente.");
+    resumenResultados.textContent = "Error al cargar los libros.";
   }
 }
 
