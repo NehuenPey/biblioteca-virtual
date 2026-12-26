@@ -7,6 +7,8 @@ CREATE TABLE "Review" (
     "comentario" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "Review_calificacion_check" CHECK ("calificacion" BETWEEN 1 AND 5),
+    CONSTRAINT "Review_comentario_check" CHECK (char_length(trim("comentario")) BETWEEN 10 AND 1200),
 
     CONSTRAINT "Review_pkey" PRIMARY KEY ("id")
 );
