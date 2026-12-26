@@ -830,20 +830,14 @@ async function renderizarSeccionResenas(libro, usuario) {
 
       if (usuario?.role === "READER") {
         if (resenaPropia) {
-<<<<<<< HEAD
           const aviso = crearElemento(
             "p",
             "resena-aviso",
             "Ya compartiste tu opinión sobre este libro. Podés editarla o eliminarla.",
           );
-          contenido.appendChild(aviso);
-=======
-          const aviso = crearElemento("p", "resena-aviso", "Ya compartiste tu opinión sobre este libro. Podés editarla o eliminarla.");
           const formularioEdicion = crearFormularioResena(libro, recargar);
           formularioEdicion.hidden = true;
-          contenido.append(aviso, formularioEdicion);
->>>>>>> c3deda578fde900da61b6a199859824f3018ab48
-        } else {
+          contenido.append(aviso, formularioEdicion);        } else {
           contenido.appendChild(crearFormularioResena(libro, recargar));
         }
       } else if (!usuario) {
@@ -948,7 +942,9 @@ function crearFormularioResena(libro, recargar) {
     formulario.reset();
     delete formulario.dataset.resenaId;
     enviar.textContent = "Publicar reseña";
+    titulo.textContent = "Dejá tu opinión";
     cancelar.hidden = true;
+    formulario.hidden = true;
   });
   acciones.append(enviar, cancelar);
 
