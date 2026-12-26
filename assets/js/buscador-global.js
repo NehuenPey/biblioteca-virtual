@@ -243,7 +243,6 @@ if (formularioBuscador && inputBuscador && botonAbrirBuscador) {
   function cerrarBuscador() {
     formularioBuscador.hidden = true;
     botonAbrirBuscador.setAttribute("aria-expanded", "false");
-    cerrarSugerencias();
   }
 
   botonAbrirBuscador.addEventListener("click", () => {
