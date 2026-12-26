@@ -2,7 +2,7 @@
     width: min(1100px, 90%);
     min-height: calc(100vh - 190px);
     margin: 0 auto;
-    padding: 65px 0;
+    padding: 20px 0;
     display: grid;
     place-items: center;
 }
@@ -42,7 +42,7 @@
 
 .auth-marca {
     color: var(--ink);
-    font: 800 1.8rem 'Manrope', sans-serif;
+    font: 800 1.5rem 'Manrope', sans-serif;
     letter-spacing: -.08em;
 }
 
