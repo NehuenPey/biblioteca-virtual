@@ -228,3 +228,38 @@ if (formularioBuscador && inputBuscador) {
     }
   });
 }
+
+
+// Apertura del buscador desplegable sin modificar el alto del navbar.
+const botonAbrirBuscador = document.getElementById("abrir-buscador-global");
+
+if (formularioBuscador && inputBuscador && botonAbrirBuscador) {
+  function abrirBuscador() {
+    formularioBuscador.hidden = false;
+    botonAbrirBuscador.setAttribute("aria-expanded", "true");
+    inputBuscador.focus();
+  }
+
+  function cerrarBuscador() {
+    formularioBuscador.hidden = true;
+    botonAbrirBuscador.setAttribute("aria-expanded", "false");
+    cerrarSugerencias();
+  }
+
+  botonAbrirBuscador.addEventListener("click", () => {
+    if (formularioBuscador.hidden) abrirBuscador();
+    else cerrarBuscador();
+  });
+
+  document.addEventListener("click", (evento) => {
+    const contenedor = document.querySelector(".buscador-global-contenedor");
+    if (contenedor && !contenedor.contains(evento.target)) cerrarBuscador();
+  });
+
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && !formularioBuscador.hidden) {
+      cerrarBuscador();
+      botonAbrirBuscador.focus();
+    }
+  });
+}
