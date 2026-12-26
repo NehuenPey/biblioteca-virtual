@@ -10,6 +10,7 @@ const authRouter = require("./routers/auth");
 const prestamosRouter = require("./routers/prestamos");
 const actualizarPrestamosVencidos = require("./src/services/actualizarPrestamosVencidos");
 const favoritosRouter = require("./routers/favoritos");
+const resenasRouter = require("./routers/resenas");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -26,6 +27,7 @@ app.use("/api", ejemplaresRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/prestamos", prestamosRouter);
 app.use("/api/favoritos", favoritosRouter);
+app.use("/api/resenas", resenasRouter);
 
 // Páginas públicas permitidas.
 const FRONTEND_PAGES = [
