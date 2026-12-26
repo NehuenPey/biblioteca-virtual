@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Consultá los libros que guardaste en tus favoritos de Papiro.">
+  <title>Mis favoritos | Papiro</title>
+  <link rel="stylesheet" href="./assets/css/papiro.css?v=etapa3-favoritos">
+  <link rel="stylesheet" href="./assets/css/auth.css">
+</head>
+<body>
+  <header class="header">
+    <nav class="navegacion">
+      <a href="index.html" class="logo">
+        <span class="logo-nombre">Papiro</span>
+        <span class="logo-descripcion">Biblioteca Virtual</span>
+      </a>
+      <ul class="menu">
+        <li><a href="index.html">Inicio</a></li>
+        <li><a href="catalogo.html">Catálogo</a></li>
+        <li><a href="prestamos.html">Mis préstamos</a></li>
+        <li><a href="contacto.html">Contacto</a></li>
+      </ul>
+      <form id="buscador-global" class="buscador-global" action="catalogo.html" method="GET" role="search">
+        <input type="search" id="busqueda-global" name="q" placeholder="Buscar libros, autores..." aria-label="Buscar libros, autores, géneros o ISBN" autocomplete="off">
+        <button type="submit" aria-label="Buscar"><span aria-hidden="true">⌕</span></button>
+      </form>
+      <div class="navegacion-derecha">
+        <a href="prestamos.html" class="contador">
+          <span>Mis préstamos</span>
+          <strong id="contador-prestamos">0</strong>
+        </a>
+        <div id="auth-nav" class="auth-nav">
+          <a href="login.html" class="auth-nav-ingresar">Ingresar</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="seccion-favoritos">
+      <div class="encabezado-favoritos">
+        <div>
+          <span class="etiqueta">Tu colección personal</span>
+          <h1>Mis favoritos</h1>
+          <p>Los libros que guardaste para volver a ellos cuando quieras.</p>
+        </div>
+        <div class="contador-favoritos">
+          <strong id="cantidad-favoritos">—</strong>
+          <span>libros guardados</span>
+        </div>
+      </div>
+
+      <p id="estado-favoritos" class="estado-favoritos" role="status" aria-live="polite">Cargando tus favoritos...</p>
+      <div id="contenedor-favoritos" class="grilla-libros" aria-live="polite"></div>
+      <a class="boton-secundario enlace-volver-favoritos" href="catalogo.html">Explorar catálogo</a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-contenido">
+      <div><span class="footer-logo">Papiro</span><p>Biblioteca Virtual</p></div>
+      <p>&copy; 2026 Papiro. Todos los derechos reservados.</p>
+    </div>
+  </footer>
+
+  <script src="./assets/js/auth.js"></script>
+  <script src="./assets/js/buscador-global.js"></script>
+  <script src="./assets/js/favoritos.js"></script>
+</body>
+</html>
