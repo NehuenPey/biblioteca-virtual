@@ -306,47 +306,65 @@ async function actualizarContadorPrestamos(usuario) {
 
 async function actualizarNavegacionAuth() {
   const usuario = await obtenerPerfil();
-
-  await actualizarContadorPrestamos(usuario);
-
   const contenedor = document.getElementById("auth-nav");
 
   if (!contenedor) return;
 
   contenedor.replaceChildren();
 
-  const menu = document.querySelector(".menu");
-  const enlaceFavoritosExistente = menu?.querySelector('a[href="favoritos.html"]')?.closest("li");
-
-  if (usuario?.role === "READER" && menu && !enlaceFavoritosExistente) {
-    const itemFavoritos = document.createElement("li");
-    const enlaceFavoritos = document.createElement("a");
-    enlaceFavoritos.href = "favoritos.html";
-    enlaceFavoritos.textContent = "Mis favoritos";
-    if (window.location.pathname.endsWith("/favoritos.html")) {
-      enlaceFavoritos.classList.add("activo");
-    }
-    itemFavoritos.appendChild(enlaceFavoritos);
-    const itemPrestamos = menu.querySelector('a[href="prestamos.html"]')?.closest("li");
-    menu.insertBefore(itemFavoritos, itemPrestamos || null);
-  } else if (usuario?.role !== "READER") {
-    enlaceFavoritosExistente?.remove();
-  }
-
   if (usuario) {
-    const saludo = document.createElement("span");
-    saludo.textContent = `Hola, ${usuario.nombre}`;
+    const desplegable = document.createElement("div");
+    desplegable.className = "auth-dropdown";
+
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "auth-dropdown-toggle";
+    boton.setAttribute("aria-haspopup", "true");
+    boton.setAttribute("aria-expanded", "false");
+    boton.innerHTML = `<span class="auth-dropdown-saludo"></span><span class="auth-dropdown-flecha" aria-hidden="true">⌄</span>`;
+    boton.querySelector(".auth-dropdown-saludo").textContent = `Hola, ${usuario.nombre}`;
+
+    const panel = document.createElement("div");
+    panel.className = "auth-dropdown-panel";
+    panel.hidden = true;
+
+    if (usuario.role === "READER") {
+      const enlacePrestamos = document.createElement("a");
+      enlacePrestamos.href = "prestamos.html";
+      enlacePrestamos.textContent = "Mis préstamos";
+      if (window.location.pathname.endsWith("/prestamos.html")) {
+        enlacePrestamos.classList.add("activo");
+      }
+
+      const enlaceFavoritos = document.createElement("a");
+      enlaceFavoritos.href = "favoritos.html";
+      enlaceFavoritos.textContent = "Mis favoritos";
+      if (window.location.pathname.endsWith("/favoritos.html")) {
+        enlaceFavoritos.classList.add("activo");
+      }
+
+      panel.append(enlacePrestamos, enlaceFavoritos);
+    }
+
+    if (usuario.role === "ADMIN") {
+      const enlaceAdmin = document.createElement("a");
+      enlaceAdmin.href = "admin-prestamos.html";
+      enlaceAdmin.textContent = "Administración";
+      panel.appendChild(enlaceAdmin);
+    }
+
+    const separador = document.createElement("div");
+    separador.className = "auth-dropdown-separador";
+    separador.setAttribute("aria-hidden", "true");
 
     const botonCerrarSesion = document.createElement("button");
     botonCerrarSesion.type = "button";
+    botonCerrarSesion.className = "auth-dropdown-cerrar";
     botonCerrarSesion.textContent = "Cerrar sesión";
-    botonCerrarSesion.className = "auth-nav-boton";
-
     botonCerrarSesion.addEventListener("click", () => {
       const confirmar = window.confirm(
         "¿Estás seguro de que querés cerrar tu sesión?",
       );
-
       if (!confirmar) return;
 
       cerrarSesion();
@@ -357,24 +375,37 @@ async function actualizarNavegacionAuth() {
       window.location.replace("index.html");
     });
 
-    if (usuario.role === "ADMIN") {
-      const enlaceAdmin = document.createElement("a");
-      enlaceAdmin.href = "admin-prestamos.html";
-      enlaceAdmin.textContent = "Administración";
-      enlaceAdmin.className = "auth-nav-admin";
-      contenedor.appendChild(enlaceAdmin);
-    }
+    panel.append(separador, botonCerrarSesion);
+    boton.addEventListener("click", () => {
+      const abierto = boton.getAttribute("aria-expanded") === "true";
+      boton.setAttribute("aria-expanded", String(!abierto));
+      panel.hidden = abierto;
+    });
 
-    contenedor.append(saludo, botonCerrarSesion);
+    document.addEventListener("click", (evento) => {
+      if (!desplegable.contains(evento.target)) {
+        boton.setAttribute("aria-expanded", "false");
+        panel.hidden = true;
+      }
+    });
+
+    document.addEventListener("keydown", (evento) => {
+      if (evento.key === "Escape") {
+        boton.setAttribute("aria-expanded", "false");
+        panel.hidden = true;
+        boton.focus();
+      }
+    });
+
+    desplegable.append(boton, panel);
+    contenedor.appendChild(desplegable);
     return;
   }
 
   const enlaceLogin = document.createElement("a");
-
   enlaceLogin.href = "login.html";
   enlaceLogin.textContent = "Ingresar";
   enlaceLogin.className = "auth-nav-ingresar";
-
   contenedor.appendChild(enlaceLogin);
 }
 
