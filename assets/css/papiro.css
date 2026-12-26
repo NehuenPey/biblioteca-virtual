@@ -1931,3 +1931,53 @@ main {
     padding: 45px 0;
   }
 }
+
+/* Etapa 3 — Botón de favoritos en las tarjetas del catálogo */
+.grilla-libros > .tarjeta-libro {
+  display: flex;
+  flex-direction: column;
+}
+
+.grilla-libros > .tarjeta-libro > .tarjeta-enlace {
+  flex: 1 1 auto;
+  height: auto;
+}
+
+.grilla-libros > .tarjeta-libro > .boton-favorito {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: calc(100% - 36px);
+  min-height: 42px;
+  margin: 0 18px 18px;
+  padding: 10px 14px;
+  border: 1px solid #bd7184;
+  border-radius: 12px;
+  background: #fff;
+  color: #a95770;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+  visibility: visible;
+  opacity: 1;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.grilla-libros > .tarjeta-libro > .boton-favorito:hover,
+.grilla-libros > .tarjeta-libro > .boton-favorito[aria-pressed="true"] {
+  background: #bd7184;
+  color: #fff;
+}
+
+.grilla-libros > .tarjeta-libro > .boton-favorito:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.grilla-libros > .tarjeta-libro > .boton-favorito:focus-visible {
+  outline: 3px solid rgba(189, 113, 132, 0.35);
+  outline-offset: 3px;
+}
