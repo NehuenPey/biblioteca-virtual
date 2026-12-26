@@ -2268,3 +2268,193 @@ main {
     height: 205px;
   }
 }
+
+
+/* Etapa 5 — Reseñas y valoraciones */
+.seccion-resenas {
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto 88px;
+  padding-top: 38px;
+  border-top: 1px solid var(--line);
+}
+.encabezado-resenas {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.encabezado-resenas h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.65rem, 3vw, 2.2rem);
+}
+.resenas-resumen {
+  margin: 0;
+  color: var(--muted);
+  font-size: .9rem;
+  font-weight: 800;
+}
+.contenido-resenas {
+  display: grid;
+  gap: 22px;
+}
+.formulario-resena {
+  display: grid;
+  gap: 14px;
+  max-width: 720px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--white);
+}
+.formulario-resena h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.resena-campo {
+  display: grid;
+  gap: 7px;
+  color: var(--ink);
+  font-size: .82rem;
+  font-weight: 800;
+}
+.resena-campo select,
+.resena-campo textarea {
+  width: 100%;
+  min-height: 45px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fbfbfa;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+}
+.resena-campo textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+.resena-campo select:focus,
+.resena-campo textarea:focus {
+  outline: 2px solid rgba(189, 113, 132, .3);
+  border-color: #bd7184;
+}
+.resena-formulario-acciones,
+.resena-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.resena-boton {
+  min-height: 40px;
+  padding: 9px 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.resena-boton-publicar {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
+.resena-boton-eliminar {
+  border-color: #f0d1d0;
+  background: #f8e2df;
+  color: #995a56;
+}
+.resena-boton:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+.resena-boton[hidden] {
+  display: none;
+}
+.resena-formulario-mensaje {
+  min-height: 1.2rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.resena-formulario-error,
+.resenas-error {
+  color: #a43f4b;
+  font-weight: 700;
+}
+.resena-aviso,
+.resena-acceso,
+.resenas-vacias {
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--blue);
+  color: var(--ink);
+  font-size: .86rem;
+}
+.resena-acceso a {
+  color: #a95770;
+  font-weight: 800;
+}
+.lista-resenas {
+  display: grid;
+  gap: 14px;
+}
+.tarjeta-resena {
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--white);
+}
+.resena-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.resena-autor {
+  color: var(--ink);
+  font-size: .9rem;
+}
+.resena-fecha {
+  color: var(--muted);
+  font-size: .75rem;
+}
+.resena-estrellas {
+  margin: 9px 0;
+  color: #bd8a36;
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+}
+.resena-comentario {
+  margin: 0;
+  color: var(--ink);
+  font-size: .88rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.resena-acciones {
+  margin-top: 15px;
+}
+@media (max-width: 600px) {
+  .seccion-resenas {
+    width: calc(100% - 32px);
+    margin-bottom: 60px;
+    padding-top: 28px;
+  }
+  .encabezado-resenas {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .formulario-resena {
+    padding: 18px;
+  }
+  .tarjeta-resena {
+    padding: 17px;
+  }
+}
