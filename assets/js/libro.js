@@ -2,6 +2,7 @@ const contenedorDetalle = document.getElementById("detalle-libro");
 
 let ejemplarDisponibleId = null;
 let solicitudEnProceso = false;
+let libroEsFavorito = false;
 
 function obtenerIdLibro() {
   const parametros = new URLSearchParams(window.location.search);
@@ -64,6 +65,60 @@ async function obtenerEjemplarDisponible(libroId) {
   return (
     datos.ejemplares.find((ejemplar) => ejemplar.disponible === true) ?? null
   );
+}
+
+async function cargarEstadoFavorito(libroId) {
+  libroEsFavorito = false;
+  const token = obtenerToken();
+  if (!token) return;
+
+  try {
+    const respuesta = await fetch("/api/favoritos", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!respuesta.ok) {
+      throw new Error(`No se pudieron consultar los favoritos: ${respuesta.status}`);
+    }
+    const datos = await respuesta.json();
+    if (!Array.isArray(datos.favoritos)) {
+      throw new Error("La respuesta de favoritos no es válida.");
+    }
+    libroEsFavorito = datos.favoritos.some((favorito) => favorito.bookId === libroId);
+  } catch (error) {
+    console.error("No se pudo consultar el estado del favorito:", error);
+  }
+}
+
+async function alternarFavoritoDetalle(libroId, boton) {
+  const token = obtenerToken();
+  if (!token) {
+    mostrarNotificacionGlobal("Iniciá sesión para guardar libros en favoritos.", "error");
+    return;
+  }
+
+  boton.disabled = true;
+  try {
+    const respuesta = await fetch(`/api/favoritos/${encodeURIComponent(libroId)}`, {
+      method: libroEsFavorito ? "DELETE" : "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const datos = await respuesta.json();
+    if (!respuesta.ok) {
+      throw new Error(datos.error || "No se pudo actualizar el favorito.");
+    }
+
+    libroEsFavorito = !libroEsFavorito;
+    boton.textContent = libroEsFavorito ? "Quitar de favoritos" : "Agregar a favoritos";
+    boton.setAttribute("aria-pressed", String(libroEsFavorito));
+    mostrarNotificacionGlobal(
+      libroEsFavorito ? "Libro agregado a favoritos." : "Libro eliminado de favoritos.",
+    );
+  } catch (error) {
+    console.error("Error al actualizar favorito:", error);
+    mostrarNotificacionGlobal(error.message, "error");
+  } finally {
+    boton.disabled = false;
+  }
 }
 
 function mostrarMensajePrestamo(mensaje, tipo = "") {
@@ -164,6 +219,20 @@ function renderizarDetalleLibro(libro, usuario) {
     botonEditar.addEventListener("click", () => abrirEditorLibro(libro));
     informacion.appendChild(botonEditar);
   } else {
+    if (usuario?.role === "READER") {
+      const botonFavorito = crearElemento(
+        "button",
+        "boton-favorito-detalle",
+        libroEsFavorito ? "Quitar de favoritos" : "Agregar a favoritos",
+      );
+      botonFavorito.type = "button";
+      botonFavorito.setAttribute("aria-pressed", String(libroEsFavorito));
+      botonFavorito.addEventListener("click", () =>
+        alternarFavoritoDetalle(libro.id, botonFavorito),
+      );
+      informacion.appendChild(botonFavorito);
+    }
+
     const boton = crearElemento(
       "button",
       "boton-reservar",
@@ -435,6 +504,10 @@ async function iniciarDetalleLibro() {
     if (!libro) {
       mostrarLibroNoEncontrado();
       return;
+    }
+
+    if (usuario?.role === "READER") {
+      await cargarEstadoFavorito(libro.id);
     }
 
     const ejemplar = await obtenerEjemplarDisponible(libro.id);
