@@ -251,6 +251,7 @@ function renderizarDetalleLibro(libro, usuario) {
   detalle.append(contenedorPortada, informacion);
   contenedorDetalle.replaceChildren(detalle);
   renderizarLibrosRelacionados(libro);
+  renderizarSeccionResenas(libro, usuario);
   configurarBotonReserva();
 }
 
@@ -623,3 +624,266 @@ async function iniciarDetalleLibro() {
 }
 
 iniciarDetalleLibro();
+
+
+function crearTarjetaResena(resena, usuario, resenaPropia, recargar) {
+  const tarjeta = crearElemento("article", "tarjeta-resena");
+  const encabezado = crearElemento("div", "resena-encabezado");
+  const autor = crearElemento(
+    "strong",
+    "resena-autor",
+    `${resena.user?.nombre || "Lector"} ${resena.user?.apellido || ""}`.trim(),
+  );
+  const fecha = crearElemento(
+    "time",
+    "resena-fecha",
+    new Date(resena.createdAt).toLocaleDateString("es-AR"),
+  );
+  fecha.dateTime = resena.createdAt;
+  encabezado.append(autor, fecha);
+
+  const puntuacion = crearElemento(
+    "p",
+    "resena-estrellas",
+    `${"★".repeat(resena.calificacion)}${"☆".repeat(5 - resena.calificacion)}`,
+  );
+  puntuacion.setAttribute("aria-label", `${resena.calificacion} de 5 estrellas`);
+
+  const comentario = crearElemento("p", "resena-comentario", resena.comentario);
+  tarjeta.append(encabezado, puntuacion, comentario);
+
+  const puedeEditar = usuario?.role === "READER" && resenaPropia;
+  const puedeEliminar = puedeEditar || usuario?.role === "ADMIN";
+
+  if (puedeEditar || puedeEliminar) {
+    const acciones = crearElemento("div", "resena-acciones");
+
+    if (puedeEditar) {
+      const editar = crearElemento("button", "resena-boton resena-boton-editar", "Editar mi reseña");
+      editar.type = "button";
+      editar.addEventListener("click", () => {
+        const formulario = document.getElementById("formulario-resena");
+        if (!formulario) return;
+        formulario.elements.calificacion.value = String(resena.calificacion);
+        formulario.elements.comentario.value = resena.comentario;
+        formulario.dataset.resenaId = resena.id;
+        formulario.querySelector('[type="submit"]').textContent = "Guardar cambios";
+        formulario.querySelector(".resena-cancelar-edicion").hidden = false;
+        formulario.elements.comentario.focus();
+      });
+      acciones.appendChild(editar);
+    }
+
+    if (puedeEliminar) {
+      const eliminar = crearElemento(
+        "button",
+        "resena-boton resena-boton-eliminar",
+        usuario?.role === "ADMIN" && !resenaPropia ? "Eliminar reseña" : "Eliminar mi reseña",
+      );
+      eliminar.type = "button";
+      eliminar.addEventListener("click", async () => {
+        const confirmar = window.confirm("¿Querés eliminar esta reseña? Esta acción no se puede deshacer.");
+        if (!confirmar) return;
+        eliminar.disabled = true;
+        try {
+          const respuesta = await fetch(`/api/resenas/${encodeURIComponent(resena.id)}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${obtenerToken()}` },
+          });
+          const datos = await respuesta.json();
+          if (!respuesta.ok) throw new Error(datos.error || "No se pudo eliminar la reseña.");
+          mostrarNotificacionGlobal(datos.mensaje || "Reseña eliminada correctamente.");
+          await recargar();
+        } catch (error) {
+          mostrarNotificacionGlobal(error.message, "error");
+          eliminar.disabled = false;
+        }
+      });
+      acciones.appendChild(eliminar);
+    }
+
+    tarjeta.appendChild(acciones);
+  }
+
+  return tarjeta;
+}
+
+async function renderizarSeccionResenas(libro, usuario) {
+  const seccion = crearElemento("section", "seccion-resenas");
+  seccion.setAttribute("aria-labelledby", "titulo-resenas");
+
+  const encabezado = crearElemento("div", "encabezado-resenas");
+  encabezado.append(
+    crearElemento("h2", null, "Opiniones de lectores"),
+    crearElemento("p", "resenas-resumen", "Cargando valoraciones..."),
+  );
+  encabezado.querySelector("h2").id = "titulo-resenas";
+
+  const contenido = crearElemento("div", "contenido-resenas");
+  seccion.append(encabezado, contenido);
+  contenedorDetalle.appendChild(seccion);
+
+  let resenaPropia = null;
+
+  const recargar = async () => {
+    contenido.replaceChildren();
+    encabezado.querySelector(".resenas-resumen").textContent = "Actualizando valoraciones...";
+
+    try {
+      const respuesta = await fetch(`/api/resenas/libro/${encodeURIComponent(libro.id)}`);
+      const datos = await respuesta.json();
+      if (!respuesta.ok) throw new Error(datos.error || "No se pudieron cargar las reseñas.");
+      if (!Array.isArray(datos.resenas)) throw new Error("La respuesta de reseñas no es válida.");
+
+      resenaPropia = null;
+      if (usuario?.role === "READER" && obtenerToken()) {
+        const respuestaPropia = await fetch(
+          `/api/resenas/mis-resenas/${encodeURIComponent(libro.id)}`,
+          { headers: { Authorization: `Bearer ${obtenerToken()}` } },
+        );
+        if (respuestaPropia.ok) {
+          const datosPropios = await respuestaPropia.json();
+          resenaPropia = datosPropios.resena || null;
+        }
+      }
+
+      encabezado.querySelector(".resenas-resumen").textContent = datos.total
+        ? `${datos.promedio.toFixed(1)} / 5 · ${datos.total} ${datos.total === 1 ? "valoración" : "valoraciones"}`
+        : "Todavía no hay valoraciones.";
+
+      if (usuario?.role === "READER") {
+        if (resenaPropia) {
+          const aviso = crearElemento("p", "resena-aviso", "Ya compartiste tu opinión sobre este libro. Podés editarla o eliminarla.");
+          contenido.appendChild(aviso);
+        } else {
+          contenido.appendChild(crearFormularioResena(libro, recargar));
+        }
+      } else if (!usuario) {
+        const acceso = crearElemento("p", "resena-acceso");
+        acceso.append(
+          document.createTextNode("Iniciá sesión como lector para dejar tu opinión. "),
+        );
+        const enlace = crearElemento("a", null, "Ingresar");
+        enlace.href = "login.html";
+        acceso.appendChild(enlace);
+        contenido.appendChild(acceso);
+      } else if (usuario.role === "ADMIN") {
+        contenido.appendChild(crearElemento("p", "resena-aviso", "Estás viendo las reseñas como administrador. Podés moderar publicaciones."));
+      }
+
+      const lista = crearElemento("div", "lista-resenas");
+      if (datos.resenas.length) {
+        datos.resenas.forEach((resena) => {
+          lista.appendChild(
+            crearTarjetaResena(resena, usuario, resenaPropia?.id === resena.id, recargar),
+          );
+        });
+      } else {
+        lista.appendChild(crearElemento("p", "resenas-vacias", "Sé el primero en compartir tu opinión sobre este libro."));
+      }
+      contenido.appendChild(lista);
+    } catch (error) {
+      console.error("No se pudieron cargar las reseñas:", error);
+      encabezado.querySelector(".resenas-resumen").textContent = "No se pudieron cargar las valoraciones.";
+      contenido.appendChild(crearElemento("p", "resenas-error", error.message));
+    }
+  };
+
+  await recargar();
+}
+
+function crearFormularioResena(libro, recargar) {
+  const formulario = crearElemento("form", "formulario-resena");
+  formulario.id = "formulario-resena";
+
+  const titulo = crearElemento("h3", null, "Dejá tu opinión");
+  const grupoCalificacion = crearElemento("label", "resena-campo");
+  grupoCalificacion.appendChild(crearElemento("span", null, "Tu calificación"));
+  const select = document.createElement("select");
+  select.name = "calificacion";
+  select.required = true;
+  [5, 4, 3, 2, 1].forEach((valor) => {
+    const opcion = document.createElement("option");
+    opcion.value = String(valor);
+    opcion.textContent = `${valor} ${valor === 1 ? "estrella" : "estrellas"}`;
+    select.appendChild(opcion);
+  });
+  grupoCalificacion.appendChild(select);
+
+  const grupoComentario = crearElemento("label", "resena-campo");
+  grupoComentario.appendChild(crearElemento("span", null, "Tu reseña"));
+  const textarea = document.createElement("textarea");
+  textarea.name = "comentario";
+  textarea.required = true;
+  textarea.minLength = 10;
+  textarea.maxLength = 1200;
+  textarea.rows = 4;
+  textarea.placeholder = "¿Qué te pareció este libro? (entre 10 y 1200 caracteres)";
+  grupoComentario.appendChild(textarea);
+
+  const acciones = crearElemento("div", "resena-formulario-acciones");
+  const enviar = crearElemento("button", "resena-boton resena-boton-publicar", "Publicar reseña");
+  enviar.type = "submit";
+  const cancelar = crearElemento("button", "resena-boton resena-boton-cancelar resena-cancelar-edicion", "Cancelar edición");
+  cancelar.type = "button";
+  cancelar.hidden = true;
+  cancelar.addEventListener("click", () => {
+    formulario.reset();
+    delete formulario.dataset.resenaId;
+    enviar.textContent = "Publicar reseña";
+    cancelar.hidden = true;
+  });
+  acciones.append(enviar, cancelar);
+
+  const mensaje = crearElemento("p", "resena-formulario-mensaje");
+  mensaje.setAttribute("role", "status");
+  mensaje.setAttribute("aria-live", "polite");
+  formulario.append(titulo, grupoCalificacion, grupoComentario, acciones, mensaje);
+
+  formulario.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    if (!formulario.reportValidity()) return;
+
+    const resenaId = formulario.dataset.resenaId;
+    const token = obtenerToken();
+    if (!token) {
+      mensaje.textContent = "Tu sesión expiró. Iniciá sesión nuevamente.";
+      return;
+    }
+
+    enviar.disabled = true;
+    enviar.textContent = "Guardando...";
+    mensaje.textContent = "";
+
+    try {
+      const respuesta = await fetch(
+        resenaId
+          ? `/api/resenas/${encodeURIComponent(resenaId)}`
+          : `/api/resenas/${encodeURIComponent(libro.id)}`,
+        {
+          method: resenaId ? "PATCH" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            calificacion: Number(select.value),
+            comentario: textarea.value.trim(),
+          }),
+        },
+      );
+      const datos = await respuesta.json();
+      if (!respuesta.ok) throw new Error(datos.error || "No se pudo guardar la reseña.");
+
+      mostrarNotificacionGlobal(datos.mensaje || "Reseña guardada correctamente.");
+      await recargar();
+    } catch (error) {
+      mensaje.textContent = error.message;
+      mensaje.classList.add("resena-formulario-error");
+      enviar.disabled = false;
+      enviar.textContent = resenaId ? "Guardar cambios" : "Publicar reseña";
+    }
+  });
+
+  return formulario;
+}
