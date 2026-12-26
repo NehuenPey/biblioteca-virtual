@@ -2119,3 +2119,152 @@ main {
     gap: 12px;
   }
 }
+
+
+/* Libros relacionados en el detalle */
+.seccion-relacionados {
+  width: min(1120px, calc(100% - 40px));
+  margin: 8px auto 76px;
+  padding-top: 34px;
+  border-top: 1px solid var(--line);
+}
+.encabezado-relacionados {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+.encabezado-relacionados h2 {
+  margin: 0 0 7px;
+  color: var(--ink);
+  font-size: clamp(1.55rem, 3vw, 2.1rem);
+}
+.encabezado-relacionados p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.controles-relacionados {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.control-relacionados {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+.control-relacionados:hover {
+  background: var(--ink);
+  color: var(--white);
+}
+.carrusel-relacionados {
+  display: grid;
+  grid-auto-columns: minmax(190px, 1fr);
+  grid-auto-flow: column;
+  gap: 18px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 2px 2px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pink) transparent;
+}
+.tarjeta-relacionada {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--white);
+  scroll-snap-align: start;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.tarjeta-relacionada:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(38, 52, 74, .09);
+}
+.enlace-relacionado {
+  display: block;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+.portada-relacionada {
+  display: grid;
+  place-items: center;
+  height: 245px;
+  overflow: hidden;
+  background: var(--blue);
+}
+.portada-relacionada img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.informacion-relacionada {
+  padding: 15px 16px 18px;
+}
+.informacion-relacionada h3 {
+  margin: 0 0 7px;
+  color: var(--ink);
+  font-size: .98rem;
+  line-height: 1.35;
+}
+.autor-relacionado {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.genero-relacionado {
+  display: inline-flex;
+  padding: 5px 9px;
+  border-radius: 99px;
+  background: var(--pink);
+  color: var(--ink);
+  font-size: .68rem;
+  font-weight: 800;
+}
+@media (min-width: 900px) {
+  .carrusel-relacionados {
+    grid-auto-columns: calc((100% - 54px) / 4);
+  }
+}
+@media (max-width: 600px) {
+  .seccion-relacionados {
+    width: calc(100% - 32px);
+    margin-bottom: 48px;
+    padding-top: 26px;
+  }
+  .encabezado-relacionados {
+    align-items: flex-start;
+  }
+  .encabezado-relacionados h2 {
+    font-size: 1.45rem;
+  }
+  .encabezado-relacionados p {
+    max-width: 230px;
+    font-size: .8rem;
+  }
+  .control-relacionados {
+    width: 36px;
+    height: 36px;
+  }
+  .carrusel-relacionados {
+    grid-auto-columns: minmax(155px, 44vw);
+    gap: 13px;
+  }
+  .portada-relacionada {
+    height: 205px;
+  }
+}
