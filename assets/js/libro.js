@@ -17,9 +17,8 @@ function crearElemento(etiqueta, clase, texto) {
   const elemento = document.createElement(etiqueta);
 
   if (clase) {
-    elemento.classList.add(clase);
+    elemento.classList.add(...clase.split(/\s+/).filter(Boolean));
   }
-
   if (texto !== undefined && texto !== null) {
     elemento.textContent = texto;
   }
@@ -77,13 +76,17 @@ async function cargarEstadoFavorito(libroId) {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!respuesta.ok) {
-      throw new Error(`No se pudieron consultar los favoritos: ${respuesta.status}`);
+      throw new Error(
+        `No se pudieron consultar los favoritos: ${respuesta.status}`,
+      );
     }
     const datos = await respuesta.json();
     if (!Array.isArray(datos.favoritos)) {
       throw new Error("La respuesta de favoritos no es válida.");
     }
-    libroEsFavorito = datos.favoritos.some((favorito) => favorito.bookId === libroId);
+    libroEsFavorito = datos.favoritos.some(
+      (favorito) => favorito.bookId === libroId,
+    );
   } catch (error) {
     console.error("No se pudo consultar el estado del favorito:", error);
   }
@@ -92,26 +95,36 @@ async function cargarEstadoFavorito(libroId) {
 async function alternarFavoritoDetalle(libroId, boton) {
   const token = obtenerToken();
   if (!token) {
-    mostrarNotificacionGlobal("Iniciá sesión para guardar libros en favoritos.", "error");
+    mostrarNotificacionGlobal(
+      "Iniciá sesión para guardar libros en favoritos.",
+      "error",
+    );
     return;
   }
 
   boton.disabled = true;
   try {
-    const respuesta = await fetch(`/api/favoritos/${encodeURIComponent(libroId)}`, {
-      method: libroEsFavorito ? "DELETE" : "POST",
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const respuesta = await fetch(
+      `/api/favoritos/${encodeURIComponent(libroId)}`,
+      {
+        method: libroEsFavorito ? "DELETE" : "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    );
     const datos = await respuesta.json();
     if (!respuesta.ok) {
       throw new Error(datos.error || "No se pudo actualizar el favorito.");
     }
 
     libroEsFavorito = !libroEsFavorito;
-    boton.textContent = libroEsFavorito ? "Quitar de favoritos" : "Agregar a favoritos";
+    boton.textContent = libroEsFavorito
+      ? "Quitar de favoritos"
+      : "Agregar a favoritos";
     boton.setAttribute("aria-pressed", String(libroEsFavorito));
     mostrarNotificacionGlobal(
-      libroEsFavorito ? "Libro agregado a favoritos." : "Libro eliminado de favoritos.",
+      libroEsFavorito
+        ? "Libro agregado a favoritos."
+        : "Libro eliminado de favoritos.",
     );
   } catch (error) {
     console.error("Error al actualizar favorito:", error);
@@ -255,8 +268,6 @@ function renderizarDetalleLibro(libro, usuario) {
   configurarBotonReserva();
 }
 
-
-
 function crearTarjetaRelacionada(libro) {
   const tarjeta = crearElemento("article", "tarjeta-relacionada");
   const enlace = crearElemento("a", "enlace-relacionado");
@@ -264,7 +275,10 @@ function crearTarjetaRelacionada(libro) {
 
   const portada = crearElemento("div", "portada-relacionada");
   const imagen = document.createElement("img");
-  if (typeof libro.portada === "string" && libro.portada.startsWith("/assets/img/")) {
+  if (
+    typeof libro.portada === "string" &&
+    libro.portada.startsWith("/assets/img/")
+  ) {
     imagen.src = libro.portada;
   }
   imagen.alt = `Portada de ${libro.titulo || "libro"}`;
@@ -274,8 +288,12 @@ function crearTarjetaRelacionada(libro) {
   const informacion = crearElemento("div", "informacion-relacionada");
   informacion.append(
     crearElemento("h3", null, libro.titulo || "Sin título"),
-    crearElemento("p", "autor-relacionado", libro.autor || "Autor no disponible"),
-    crearElemento("span", "genero-relacionado", libro.genero || "Sin género")
+    crearElemento(
+      "p",
+      "autor-relacionado",
+      libro.autor || "Autor no disponible",
+    ),
+    crearElemento("span", "genero-relacionado", libro.genero || "Sin género"),
   );
 
   enlace.append(portada, informacion);
@@ -286,13 +304,19 @@ function crearTarjetaRelacionada(libro) {
 function renderizarLibrosRelacionados(libroActual) {
   const existentes = libros.filter((libro) => libro.id !== libroActual.id);
   const autorActual = (libroActual.autor || "").trim().toLocaleLowerCase("es");
-  const generoActual = (libroActual.genero || "").trim().toLocaleLowerCase("es");
+  const generoActual = (libroActual.genero || "")
+    .trim()
+    .toLocaleLowerCase("es");
 
-  const mismoAutor = existentes.filter((libro) =>
-    autorActual && (libro.autor || "").trim().toLocaleLowerCase("es") === autorActual
+  const mismoAutor = existentes.filter(
+    (libro) =>
+      autorActual &&
+      (libro.autor || "").trim().toLocaleLowerCase("es") === autorActual,
   );
-  const mismosGeneros = existentes.filter((libro) =>
-    generoActual && (libro.genero || "").trim().toLocaleLowerCase("es") === generoActual
+  const mismosGeneros = existentes.filter(
+    (libro) =>
+      generoActual &&
+      (libro.genero || "").trim().toLocaleLowerCase("es") === generoActual,
   );
 
   const seleccionados = [];
@@ -324,7 +348,7 @@ function renderizarLibrosRelacionados(libroActual) {
   const textos = crearElemento("div");
   textos.append(
     crearElemento("h2", null, "Podría interesarte también..."),
-    crearElemento("p", null, "Descubrí otras lecturas de nuestro catálogo.")
+    crearElemento("p", null, "Descubrí otras lecturas de nuestro catálogo."),
   );
 
   const controles = crearElemento("div", "controles-relacionados");
@@ -345,7 +369,10 @@ function renderizarLibrosRelacionados(libroActual) {
   });
 
   anterior.addEventListener("click", () => {
-    carrusel.scrollBy({ left: -carrusel.clientWidth * 0.8, behavior: "smooth" });
+    carrusel.scrollBy({
+      left: -carrusel.clientWidth * 0.8,
+      behavior: "smooth",
+    });
   });
   siguiente.addEventListener("click", () => {
     carrusel.scrollBy({ left: carrusel.clientWidth * 0.8, behavior: "smooth" });
@@ -355,8 +382,13 @@ function renderizarLibrosRelacionados(libroActual) {
   contenedorDetalle.appendChild(seccion);
 }
 
-
-function crearCampoEditor(etiqueta, nombre, valor, tipo = "text", multilinea = false) {
+function crearCampoEditor(
+  etiqueta,
+  nombre,
+  valor,
+  tipo = "text",
+  multilinea = false,
+) {
   const grupo = crearElemento("label", "editor-libro-campo");
   grupo.appendChild(crearElemento("span", null, etiqueta));
   const campo = document.createElement(multilinea ? "textarea" : "input");
@@ -387,9 +419,7 @@ function abrirEditorLibro(libro) {
   formulario.className = "editor-libro-formulario";
 
   const encabezado = crearElemento("header", "editor-libro-encabezado");
-  encabezado.append(
-    crearElemento("h2", null, "Editar información del libro"),
-  );
+  encabezado.append(crearElemento("h2", null, "Editar información del libro"));
   const cerrar = crearElemento("button", "modal-historial-cerrar", "Cerrar");
   cerrar.type = "button";
   cerrar.addEventListener("click", () => modal.close());
@@ -412,7 +442,10 @@ function abrirEditorLibro(libro) {
   destacado.type = "checkbox";
   destacado.name = "destacado";
   destacado.checked = Boolean(libro.destacado);
-  destacadoLabel.append(destacado, document.createTextNode(" Mostrar como destacado"));
+  destacadoLabel.append(
+    destacado,
+    document.createTextNode(" Mostrar como destacado"),
+  );
 
   const mensaje = crearElemento("p", "editor-libro-mensaje");
   mensaje.setAttribute("role", "status");
@@ -433,7 +466,11 @@ function abrirEditorLibro(libro) {
 
     const token = obtenerToken();
     if (!token) {
-      mostrarMensajeEditor(mensaje, "Tu sesión expiró. Iniciá sesión nuevamente.", "error");
+      mostrarMensajeEditor(
+        mensaje,
+        "Tu sesión expiró. Iniciá sesión nuevamente.",
+        "error",
+      );
       return;
     }
 
@@ -449,32 +486,46 @@ function abrirEditorLibro(libro) {
     mostrarMensajeEditor(mensaje, "Guardando cambios...");
 
     try {
-      const respuesta = await fetch(`/api/libros/${encodeURIComponent(libro.id)}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+      const respuesta = await fetch(
+        `/api/libros/${encodeURIComponent(libro.id)}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(datos),
         },
-        body: JSON.stringify(datos),
-      });
+      );
       const resultado = await respuesta.json();
       if (respuesta.status === 401 || respuesta.status === 403) {
         throw new Error("No tenés permisos para editar este libro.");
       }
-      if (!respuesta.ok) throw new Error(resultado.error || "No se pudo actualizar el libro.");
+      if (!respuesta.ok)
+        throw new Error(resultado.error || "No se pudo actualizar el libro.");
 
       Object.assign(libro, resultado);
-      mostrarMensajeEditor(mensaje, "Los cambios se guardaron correctamente.", "exito");
+      mostrarMensajeEditor(
+        mensaje,
+        "Los cambios se guardaron correctamente.",
+        "exito",
+      );
       const usuario = obtenerUsuario();
       const ejemplar = await obtenerEjemplarDisponible(libro.id);
       ejemplarDisponibleId = ejemplar ? ejemplar.id : null;
       renderizarDetalleLibro(libro, usuario);
       modal.close();
       if (typeof mostrarNotificacionGlobal === "function") {
-        mostrarNotificacionGlobal("Información del libro actualizada correctamente.");
+        mostrarNotificacionGlobal(
+          "Información del libro actualizada correctamente.",
+        );
       }
     } catch (error) {
-      mostrarMensajeEditor(mensaje, error.message || "No se pudieron guardar los cambios.", "error");
+      mostrarMensajeEditor(
+        mensaje,
+        error.message || "No se pudieron guardar los cambios.",
+        "error",
+      );
       guardar.disabled = false;
       guardar.textContent = "Guardar cambios";
     }
@@ -491,7 +542,8 @@ function abrirEditorLibro(libro) {
 function configurarBotonReserva() {
   const boton = document.getElementById("boton-reservar");
 
-  if (!boton || !ejemplarDisponibleId || obtenerUsuario()?.role === "ADMIN") return;
+  if (!boton || !ejemplarDisponibleId || obtenerUsuario()?.role === "ADMIN")
+    return;
 
   boton.addEventListener("click", solicitarPrestamo);
 }
@@ -625,7 +677,6 @@ async function iniciarDetalleLibro() {
 
 iniciarDetalleLibro();
 
-
 function crearTarjetaResena(resena, usuario, resenaPropia, recargar) {
   const tarjeta = crearElemento("article", "tarjeta-resena");
   const encabezado = crearElemento("div", "resena-encabezado");
@@ -647,7 +698,10 @@ function crearTarjetaResena(resena, usuario, resenaPropia, recargar) {
     "resena-estrellas",
     `${"★".repeat(resena.calificacion)}${"☆".repeat(5 - resena.calificacion)}`,
   );
-  puntuacion.setAttribute("aria-label", `${resena.calificacion} de 5 estrellas`);
+  puntuacion.setAttribute(
+    "aria-label",
+    `${resena.calificacion} de 5 estrellas`,
+  );
 
   const comentario = crearElemento("p", "resena-comentario", resena.comentario);
   tarjeta.append(encabezado, puntuacion, comentario);
@@ -659,7 +713,11 @@ function crearTarjetaResena(resena, usuario, resenaPropia, recargar) {
     const acciones = crearElemento("div", "resena-acciones");
 
     if (puedeEditar) {
-      const editar = crearElemento("button", "resena-boton resena-boton-editar", "Editar mi reseña");
+      const editar = crearElemento(
+        "button",
+        "resena-boton resena-boton-editar",
+        "Editar mi reseña",
+      );
       editar.type = "button";
       editar.addEventListener("click", () => {
         const formulario = document.getElementById("formulario-resena");
@@ -667,7 +725,8 @@ function crearTarjetaResena(resena, usuario, resenaPropia, recargar) {
         formulario.elements.calificacion.value = String(resena.calificacion);
         formulario.elements.comentario.value = resena.comentario;
         formulario.dataset.resenaId = resena.id;
-        formulario.querySelector('[type="submit"]').textContent = "Guardar cambios";
+        formulario.querySelector('[type="submit"]').textContent =
+          "Guardar cambios";
         formulario.querySelector(".resena-cancelar-edicion").hidden = false;
         formulario.elements.comentario.focus();
       });
@@ -678,21 +737,31 @@ function crearTarjetaResena(resena, usuario, resenaPropia, recargar) {
       const eliminar = crearElemento(
         "button",
         "resena-boton resena-boton-eliminar",
-        usuario?.role === "ADMIN" && !resenaPropia ? "Eliminar reseña" : "Eliminar mi reseña",
+        usuario?.role === "ADMIN" && !resenaPropia
+          ? "Eliminar reseña"
+          : "Eliminar mi reseña",
       );
       eliminar.type = "button";
       eliminar.addEventListener("click", async () => {
-        const confirmar = window.confirm("¿Querés eliminar esta reseña? Esta acción no se puede deshacer.");
+        const confirmar = window.confirm(
+          "¿Querés eliminar esta reseña? Esta acción no se puede deshacer.",
+        );
         if (!confirmar) return;
         eliminar.disabled = true;
         try {
-          const respuesta = await fetch(`/api/resenas/${encodeURIComponent(resena.id)}`, {
-            method: "DELETE",
-            headers: { Authorization: `Bearer ${obtenerToken()}` },
-          });
+          const respuesta = await fetch(
+            `/api/resenas/${encodeURIComponent(resena.id)}`,
+            {
+              method: "DELETE",
+              headers: { Authorization: `Bearer ${obtenerToken()}` },
+            },
+          );
           const datos = await respuesta.json();
-          if (!respuesta.ok) throw new Error(datos.error || "No se pudo eliminar la reseña.");
-          mostrarNotificacionGlobal(datos.mensaje || "Reseña eliminada correctamente.");
+          if (!respuesta.ok)
+            throw new Error(datos.error || "No se pudo eliminar la reseña.");
+          mostrarNotificacionGlobal(
+            datos.mensaje || "Reseña eliminada correctamente.",
+          );
           await recargar();
         } catch (error) {
           mostrarNotificacionGlobal(error.message, "error");
@@ -727,13 +796,18 @@ async function renderizarSeccionResenas(libro, usuario) {
 
   const recargar = async () => {
     contenido.replaceChildren();
-    encabezado.querySelector(".resenas-resumen").textContent = "Actualizando valoraciones...";
+    encabezado.querySelector(".resenas-resumen").textContent =
+      "Actualizando valoraciones...";
 
     try {
-      const respuesta = await fetch(`/api/resenas/libro/${encodeURIComponent(libro.id)}`);
+      const respuesta = await fetch(
+        `/api/resenas/libro/${encodeURIComponent(libro.id)}`,
+      );
       const datos = await respuesta.json();
-      if (!respuesta.ok) throw new Error(datos.error || "No se pudieron cargar las reseñas.");
-      if (!Array.isArray(datos.resenas)) throw new Error("La respuesta de reseñas no es válida.");
+      if (!respuesta.ok)
+        throw new Error(datos.error || "No se pudieron cargar las reseñas.");
+      if (!Array.isArray(datos.resenas))
+        throw new Error("La respuesta de reseñas no es válida.");
 
       resenaPropia = null;
       if (usuario?.role === "READER" && obtenerToken()) {
@@ -753,7 +827,11 @@ async function renderizarSeccionResenas(libro, usuario) {
 
       if (usuario?.role === "READER") {
         if (resenaPropia) {
-          const aviso = crearElemento("p", "resena-aviso", "Ya compartiste tu opinión sobre este libro. Podés editarla o eliminarla.");
+          const aviso = crearElemento(
+            "p",
+            "resena-aviso",
+            "Ya compartiste tu opinión sobre este libro. Podés editarla o eliminarla.",
+          );
           contenido.appendChild(aviso);
         } else {
           contenido.appendChild(crearFormularioResena(libro, recargar));
@@ -761,30 +839,50 @@ async function renderizarSeccionResenas(libro, usuario) {
       } else if (!usuario) {
         const acceso = crearElemento("p", "resena-acceso");
         acceso.append(
-          document.createTextNode("Iniciá sesión como lector para dejar tu opinión. "),
+          document.createTextNode(
+            "Iniciá sesión como lector para dejar tu opinión. ",
+          ),
         );
         const enlace = crearElemento("a", null, "Ingresar");
         enlace.href = "login.html";
         acceso.appendChild(enlace);
         contenido.appendChild(acceso);
       } else if (usuario.role === "ADMIN") {
-        contenido.appendChild(crearElemento("p", "resena-aviso", "Estás viendo las reseñas como administrador. Podés moderar publicaciones."));
+        contenido.appendChild(
+          crearElemento(
+            "p",
+            "resena-aviso",
+            "Estás viendo las reseñas como administrador. Podés moderar publicaciones.",
+          ),
+        );
       }
 
       const lista = crearElemento("div", "lista-resenas");
       if (datos.resenas.length) {
         datos.resenas.forEach((resena) => {
           lista.appendChild(
-            crearTarjetaResena(resena, usuario, resenaPropia?.id === resena.id, recargar),
+            crearTarjetaResena(
+              resena,
+              usuario,
+              resenaPropia?.id === resena.id,
+              recargar,
+            ),
           );
         });
       } else {
-        lista.appendChild(crearElemento("p", "resenas-vacias", "Sé el primero en compartir tu opinión sobre este libro."));
+        lista.appendChild(
+          crearElemento(
+            "p",
+            "resenas-vacias",
+            "Sé el primero en compartir tu opinión sobre este libro.",
+          ),
+        );
       }
       contenido.appendChild(lista);
     } catch (error) {
       console.error("No se pudieron cargar las reseñas:", error);
-      encabezado.querySelector(".resenas-resumen").textContent = "No se pudieron cargar las valoraciones.";
+      encabezado.querySelector(".resenas-resumen").textContent =
+        "No se pudieron cargar las valoraciones.";
       contenido.appendChild(crearElemento("p", "resenas-error", error.message));
     }
   };
@@ -818,13 +916,22 @@ function crearFormularioResena(libro, recargar) {
   textarea.minLength = 10;
   textarea.maxLength = 1200;
   textarea.rows = 4;
-  textarea.placeholder = "¿Qué te pareció este libro? (entre 10 y 1200 caracteres)";
+  textarea.placeholder =
+    "¿Qué te pareció este libro? (entre 10 y 1200 caracteres)";
   grupoComentario.appendChild(textarea);
 
   const acciones = crearElemento("div", "resena-formulario-acciones");
-  const enviar = crearElemento("button", "resena-boton resena-boton-publicar", "Publicar reseña");
+  const enviar = crearElemento(
+    "button",
+    "resena-boton resena-boton-publicar",
+    "Publicar reseña",
+  );
   enviar.type = "submit";
-  const cancelar = crearElemento("button", "resena-boton resena-boton-cancelar resena-cancelar-edicion", "Cancelar edición");
+  const cancelar = crearElemento(
+    "button",
+    "resena-boton resena-boton-cancelar resena-cancelar-edicion",
+    "Cancelar edición",
+  );
   cancelar.type = "button";
   cancelar.hidden = true;
   cancelar.addEventListener("click", () => {
@@ -838,7 +945,13 @@ function crearFormularioResena(libro, recargar) {
   const mensaje = crearElemento("p", "resena-formulario-mensaje");
   mensaje.setAttribute("role", "status");
   mensaje.setAttribute("aria-live", "polite");
-  formulario.append(titulo, grupoCalificacion, grupoComentario, acciones, mensaje);
+  formulario.append(
+    titulo,
+    grupoCalificacion,
+    grupoComentario,
+    acciones,
+    mensaje,
+  );
 
   formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
@@ -873,9 +986,12 @@ function crearFormularioResena(libro, recargar) {
         },
       );
       const datos = await respuesta.json();
-      if (!respuesta.ok) throw new Error(datos.error || "No se pudo guardar la reseña.");
+      if (!respuesta.ok)
+        throw new Error(datos.error || "No se pudo guardar la reseña.");
 
-      mostrarNotificacionGlobal(datos.mensaje || "Reseña guardada correctamente.");
+      mostrarNotificacionGlobal(
+        datos.mensaje || "Reseña guardada correctamente.",
+      );
       await recargar();
     } catch (error) {
       mensaje.textContent = error.message;
