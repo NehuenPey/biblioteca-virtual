@@ -664,6 +664,7 @@ function crearTarjetaResena(resena, usuario, resenaPropia, recargar) {
       editar.addEventListener("click", () => {
         const formulario = document.getElementById("formulario-resena");
         if (!formulario) return;
+        formulario.hidden = false;
         formulario.elements.calificacion.value = String(resena.calificacion);
         formulario.elements.comentario.value = resena.comentario;
         formulario.dataset.resenaId = resena.id;
@@ -754,7 +755,9 @@ async function renderizarSeccionResenas(libro, usuario) {
       if (usuario?.role === "READER") {
         if (resenaPropia) {
           const aviso = crearElemento("p", "resena-aviso", "Ya compartiste tu opinión sobre este libro. Podés editarla o eliminarla.");
-          contenido.appendChild(aviso);
+          const formularioEdicion = crearFormularioResena(libro, recargar);
+          formularioEdicion.hidden = true;
+          contenido.append(aviso, formularioEdicion);
         } else {
           contenido.appendChild(crearFormularioResena(libro, recargar));
         }
