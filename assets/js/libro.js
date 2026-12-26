@@ -250,7 +250,108 @@ function renderizarDetalleLibro(libro, usuario) {
 
   detalle.append(contenedorPortada, informacion);
   contenedorDetalle.replaceChildren(detalle);
+  renderizarLibrosRelacionados(libro);
   configurarBotonReserva();
+}
+
+
+
+function crearTarjetaRelacionada(libro) {
+  const tarjeta = crearElemento("article", "tarjeta-relacionada");
+  const enlace = crearElemento("a", "enlace-relacionado");
+  enlace.href = `libro.html?id=${encodeURIComponent(libro.id)}`;
+
+  const portada = crearElemento("div", "portada-relacionada");
+  const imagen = document.createElement("img");
+  if (typeof libro.portada === "string" && libro.portada.startsWith("/assets/img/")) {
+    imagen.src = libro.portada;
+  }
+  imagen.alt = `Portada de ${libro.titulo || "libro"}`;
+  imagen.loading = "lazy";
+  portada.appendChild(imagen);
+
+  const informacion = crearElemento("div", "informacion-relacionada");
+  informacion.append(
+    crearElemento("h3", null, libro.titulo || "Sin título"),
+    crearElemento("p", "autor-relacionado", libro.autor || "Autor no disponible"),
+    crearElemento("span", "genero-relacionado", libro.genero || "Sin género")
+  );
+
+  enlace.append(portada, informacion);
+  tarjeta.appendChild(enlace);
+  return tarjeta;
+}
+
+function renderizarLibrosRelacionados(libroActual) {
+  const existentes = libros.filter((libro) => libro.id !== libroActual.id);
+  const autorActual = (libroActual.autor || "").trim().toLocaleLowerCase("es");
+  const generoActual = (libroActual.genero || "").trim().toLocaleLowerCase("es");
+
+  const mismoAutor = existentes.filter((libro) =>
+    autorActual && (libro.autor || "").trim().toLocaleLowerCase("es") === autorActual
+  );
+  const mismosGeneros = existentes.filter((libro) =>
+    generoActual && (libro.genero || "").trim().toLocaleLowerCase("es") === generoActual
+  );
+
+  const seleccionados = [];
+  const ids = new Set();
+  const agregar = (lista) => {
+    for (const relacionado of lista) {
+      if (seleccionados.length >= 8) break;
+      if (!ids.has(relacionado.id)) {
+        ids.add(relacionado.id);
+        seleccionados.push(relacionado);
+      }
+    }
+  };
+
+  agregar(mismoAutor);
+  agregar(mismosGeneros);
+
+  if (seleccionados.length < 4) {
+    agregar(existentes.filter((libro) => libro.destacado));
+  }
+  if (seleccionados.length < 4) agregar(existentes);
+
+  if (!seleccionados.length) return;
+
+  const seccion = crearElemento("section", "seccion-relacionados");
+  seccion.setAttribute("aria-label", "Libros relacionados");
+
+  const encabezado = crearElemento("div", "encabezado-relacionados");
+  const textos = crearElemento("div");
+  textos.append(
+    crearElemento("h2", null, "Podría interesarte también..."),
+    crearElemento("p", null, "Descubrí otras lecturas de nuestro catálogo.")
+  );
+
+  const controles = crearElemento("div", "controles-relacionados");
+  const anterior = crearElemento("button", "control-relacionados", "‹");
+  anterior.type = "button";
+  anterior.setAttribute("aria-label", "Ver libros anteriores");
+  const siguiente = crearElemento("button", "control-relacionados", "›");
+  siguiente.type = "button";
+  siguiente.setAttribute("aria-label", "Ver más libros");
+  controles.append(anterior, siguiente);
+  encabezado.append(textos, controles);
+
+  const carrusel = crearElemento("div", "carrusel-relacionados");
+  carrusel.setAttribute("tabindex", "0");
+  carrusel.setAttribute("aria-label", "Carrusel de libros relacionados");
+  seleccionados.forEach((relacionado) => {
+    carrusel.appendChild(crearTarjetaRelacionada(relacionado));
+  });
+
+  anterior.addEventListener("click", () => {
+    carrusel.scrollBy({ left: -carrusel.clientWidth * 0.8, behavior: "smooth" });
+  });
+  siguiente.addEventListener("click", () => {
+    carrusel.scrollBy({ left: carrusel.clientWidth * 0.8, behavior: "smooth" });
+  });
+
+  seccion.append(encabezado, carrusel);
+  contenedorDetalle.appendChild(seccion);
 }
 
 
