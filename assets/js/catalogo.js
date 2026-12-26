@@ -30,7 +30,7 @@ const ORDENES_VALIDOS = [
 ];
 
 async function cargarFavoritosUsuario() {
-  const usuario = obtenerUsuario();
+  const usuario = await obtenerPerfil();
   const token = obtenerToken();
 
   favoritosUsuario.clear();
@@ -356,6 +356,10 @@ async function gestionarFavorito(bookId, boton) {
       : "Agregar a favoritos";
 
     boton.setAttribute("aria-pressed", String(esFavorito));
+    boton.setAttribute(
+      "aria-label",
+      `${boton.textContent}: ${boton.closest(".tarjeta-libro")?.querySelector("h2")?.textContent || "libro"}`,
+    );
 
     mostrarNotificacionGlobal(
       esFavorito
