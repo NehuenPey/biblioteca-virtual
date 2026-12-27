@@ -351,6 +351,14 @@ async function actualizarNavegacionAuth() {
       enlaceAdmin.href = "admin-prestamos.html";
       enlaceAdmin.textContent = "Administración";
       panel.appendChild(enlaceAdmin);
+
+      const enlaceEstadisticas = document.createElement("a");
+      enlaceEstadisticas.href = "admin-estadisticas.html";
+      enlaceEstadisticas.textContent = "Estadísticas";
+      if (window.location.pathname.endsWith("/admin-estadisticas.html")) {
+        enlaceEstadisticas.classList.add("activo");
+      }
+      panel.appendChild(enlaceEstadisticas);
     }
 
     const separador = document.createElement("div");
