@@ -7,7 +7,7 @@
   <title>Estadísticas | Papiro</title>
   <link rel="stylesheet" href="./assets/css/papiro.css">
   <link rel="stylesheet" href="./assets/css/auth.css?v=navbar-buscador-1">
-  <link rel="stylesheet" href="./assets/css/admin-dashboard.css?v=etapa6-navegacion">
+  <link rel="stylesheet" href="./assets/css/admin-dashboard.css?v=etapa6-listas">
 </head>
 <body>
   <header class="header">
@@ -66,7 +66,7 @@
       </article>
       <article class="dashboard-panel">
         <div class="dashboard-panel-titulo"><div><span class="etiqueta">Colección</span><h2>Géneros populares</h2></div><p>Libros registrados</p></div>
-        <div id="grafico-generos" class="dashboard-carrusel dashboard-carrusel-generos"><p class="dashboard-vacio">Cargando géneros...</p></div>
+        <div id="grafico-generos" class="dashboard-lista-paginada"><p class="dashboard-vacio">Cargando géneros...</p></div>
       </article>
     </section>
 
@@ -77,19 +77,22 @@
       </article>
       <article class="dashboard-panel">
         <div class="dashboard-panel-titulo"><div><span class="etiqueta">Comunidad</span><h2>Libros más solicitados</h2></div><p>Por cantidad de préstamos</p></div>
-        <div id="tabla-populares" class="dashboard-carrusel dashboard-carrusel-populares"><p class="dashboard-vacio">Cargando ranking...</p></div>
+        <div id="tabla-populares" class="dashboard-lista-paginada"><p class="dashboard-vacio">Cargando ranking...</p></div>
       </article>
     </section>
 
-    <section class="dashboard-panel dashboard-resenas-panel">
-      <div class="dashboard-panel-titulo"><div><span class="etiqueta">Opiniones de lectores</span><h2>Reseñas recientes</h2></div><p>5 reseñas por página</p></div>
-      <div id="lista-resenas" class="dashboard-resenas"><p class="dashboard-vacio">Cargando reseñas...</p></div>
-      <div id="paginacion-resenas" class="dashboard-paginacion" aria-label="Paginación de reseñas"></div>
-    </section>
+    <section class="dashboard-recientes">
+      <article class="dashboard-panel dashboard-resenas-panel">
+        <div class="dashboard-panel-titulo"><div><span class="etiqueta">Opiniones de lectores</span><h2>Reseñas recientes</h2></div><p>5 registros por página</p></div>
+        <div id="lista-resenas" class="dashboard-resenas"><p class="dashboard-vacio">Cargando reseñas...</p></div>
+        <div id="paginacion-resenas" class="dashboard-paginacion" aria-label="Paginación de reseñas"></div>
+      </article>
 
-    <section class="dashboard-panel dashboard-actividad-panel">
-      <div class="dashboard-panel-titulo"><div><span class="etiqueta">En tiempo real al consultar</span><h2>Actividad reciente</h2></div><p>Últimos movimientos registrados</p></div>
-      <div id="lista-actividad" class="dashboard-actividad"><p class="dashboard-vacio">Cargando actividad...</p></div>
+      <article class="dashboard-panel dashboard-actividad-panel">
+        <div class="dashboard-panel-titulo"><div><span class="etiqueta">En tiempo real al consultar</span><h2>Actividad reciente</h2></div><p>5 registros por página</p></div>
+        <div id="lista-actividad" class="dashboard-actividad"><p class="dashboard-vacio">Cargando actividad...</p></div>
+        <div id="paginacion-actividad" class="dashboard-paginacion" aria-label="Paginación de actividad"></div>
+      </article>
     </section>
   </main>
 
@@ -99,6 +102,6 @@
 
   <script src="./assets/js/buscador-global.js"></script>
   <script src="./assets/js/auth.js"></script>
-  <script src="./assets/js/admin-estadisticas.js?v=etapa6-navegacion"></script>
+  <script src="./assets/js/admin-estadisticas.js?v=etapa6-listas"></script>
 </body>
 </html>
