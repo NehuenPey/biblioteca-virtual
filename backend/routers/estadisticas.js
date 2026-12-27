@@ -13,7 +13,9 @@ router.get("/", async (req, res) => {
   try {
     await actualizarPrestamosVencidos();
     const ahora = new Date();
-    const inicioPeriodo = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - 5, 1));
+    const paginaResenas = Math.max(1, Number.parseInt(req.query.paginaResenas, 10) || 1);
+    const resenasPorPagina = 5;
+    const inicioPeriodo = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - 11, 1));
 
     const [
       totalLibros,
@@ -69,7 +71,7 @@ router.get("/", async (req, res) => {
         _avg: { calificacion: true },
         _count: { _all: true },
       }),
-      prisma.book.groupBy({ by: ["genero"], _count: { _all: true }, orderBy: { _count: { genero: "desc" } }, take: 6 }),
+      prisma.book.groupBy({ by: ["genero"], _count: { _all: true }, orderBy: { _count: { genero: "desc" } } }),
       prisma.loan.findMany({
         take: 8,
         orderBy: { createdAt: "desc" },
@@ -82,14 +84,15 @@ router.get("/", async (req, res) => {
         select: { id: true, nombre: true, apellido: true, createdAt: true },
       }),
       prisma.review.findMany({
-        take: 6,
+        skip: (paginaResenas - 1) * resenasPorPagina,
+        take: resenasPorPagina,
         orderBy: { createdAt: "desc" },
-        select: { id: true, calificacion: true, createdAt: true, user: { select: { nombre: true, apellido: true } }, book: { select: { titulo: true } } },
+        select: { id: true, calificacion: true, comentario: true, createdAt: true, user: { select: { nombre: true, apellido: true } }, book: { select: { titulo: true } } },
       }),
     ]);
 
     const meses = [];
-    for (let i = 5; i >= 0; i -= 1) {
+    for (let i = 11; i >= 0; i -= 1) {
       const fecha = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - i, 1));
       meses.push({
         clave: `${fecha.getUTCFullYear()}-${String(fecha.getUTCMonth() + 1).padStart(2, "0")}`,
@@ -133,7 +136,7 @@ router.get("/", async (req, res) => {
         };
       })
       .sort((a, b) => b.prestamos - a.prestamos || b.favoritos - a.favoritos)
-      .slice(0, 5);
+      ;
 
     const actividad = [
       ...prestamosRecientes.map((item) => ({
@@ -149,13 +152,6 @@ router.get("/", async (req, res) => {
         fecha: item.createdAt,
         descripcion: `Se registró ${item.nombre} ${item.apellido}`,
         detalle: "Nuevo lector",
-      })),
-      ...resenasRecientes.map((item) => ({
-        id: `resena-${item.id}`,
-        tipo: "resena",
-        fecha: item.createdAt,
-        descripcion: `${item.user.nombre} ${item.user.apellido} reseñó «${item.book.titulo}»`,
-        detalle: `${item.calificacion}/5 estrellas`,
       })),
     ]
       .sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
@@ -181,6 +177,19 @@ router.get("/", async (req, res) => {
       librosPopulares,
       generos: generos.map((item) => ({ genero: item.genero, total: item._count._all })),
       actividad,
+      resenas: {
+        items: resenasRecientes.map((item) => ({
+          id: item.id,
+          calificacion: item.calificacion,
+          comentario: item.comentario,
+          fecha: item.createdAt,
+          lector: `${item.user.nombre} ${item.user.apellido}`,
+          libro: item.book.titulo,
+        })),
+        pagina: paginaResenas,
+        total: totalResenas,
+        totalPaginas: Math.max(1, Math.ceil(totalResenas / resenasPorPagina)),
+      },
     });
   } catch (error) {
     console.error("Error al generar estadísticas:", error);
