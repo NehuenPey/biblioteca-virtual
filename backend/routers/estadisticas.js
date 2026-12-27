@@ -96,7 +96,7 @@ router.get("/", async (req, res) => {
       const fecha = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - i, 1));
       meses.push({
         clave: `${fecha.getUTCFullYear()}-${String(fecha.getUTCMonth() + 1).padStart(2, "0")}`,
-        mes: new Intl.DateTimeFormat("es-AR", { month: "short", timeZone: "UTC" }).format(fecha),
+        mes: new Intl.DateTimeFormat("es-AR", { month: "short", year: "2-digit", timeZone: "UTC" }).format(fecha),
         total: 0,
       });
     }
