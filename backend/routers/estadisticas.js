@@ -73,13 +73,13 @@ router.get("/", async (req, res) => {
       }),
       prisma.book.groupBy({ by: ["genero"], _count: { _all: true }, orderBy: { _count: { genero: "desc" } } }),
       prisma.loan.findMany({
-        take: 8,
+        take: 50,
         orderBy: { createdAt: "desc" },
         select: { id: true, estado: true, createdAt: true, user: { select: { nombre: true, apellido: true } }, bookCopy: { select: { book: { select: { titulo: true } } } } },
       }),
       prisma.user.findMany({
         where: { role: "READER" },
-        take: 6,
+        take: 50,
         orderBy: { createdAt: "desc" },
         select: { id: true, nombre: true, apellido: true, createdAt: true },
       }),
@@ -154,8 +154,7 @@ router.get("/", async (req, res) => {
         detalle: "Nuevo lector",
       })),
     ]
-      .sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
-      .slice(0, 10);
+      .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
 
     return res.status(200).json({
       indicadores: {
