@@ -32,6 +32,13 @@ function crearCarruselDashboard(contenedor, claseTrack) {
   anterior.addEventListener("click", () => track.scrollBy({ left: -Math.max(220, track.clientWidth * 0.8), behavior: "smooth" }));
   siguiente.addEventListener("click", () => track.scrollBy({ left: Math.max(220, track.clientWidth * 0.8), behavior: "smooth" }));
   contenedor.append(anterior, track, siguiente);
+  track.actualizarFlechas = () => {
+    const hayDesborde = track.scrollWidth > track.clientWidth + 2;
+    anterior.hidden = !hayDesborde;
+    siguiente.hidden = !hayDesborde;
+  };
+  track.addEventListener("scroll", track.actualizarFlechas);
+  window.addEventListener("resize", track.actualizarFlechas);
   return track;
 }
 
@@ -66,6 +73,7 @@ function renderizarPrestamosMensuales(meses) {
     columna.append(fondo, elementoDashboard("small", "", mes.mes));
     track.appendChild(columna);
   });
+  window.requestAnimationFrame(track.actualizarFlechas);
 }
 
 function renderizarGeneros(generos) {
@@ -86,6 +94,7 @@ function renderizarGeneros(generos) {
     tarjeta.appendChild(fondo);
     track.appendChild(tarjeta);
   });
+  window.requestAnimationFrame(track.actualizarFlechas);
 }
 
 function renderizarEstados(indicadores) {
@@ -131,6 +140,7 @@ function renderizarPopulares(libros) {
     tarjeta.appendChild(datos);
     track.appendChild(tarjeta);
   });
+  window.requestAnimationFrame(track.actualizarFlechas);
 }
 
 function renderizarResenas(resenas) {
