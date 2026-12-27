@@ -2,6 +2,7 @@ const express = require("express");
 const prisma = require("../src/config/database");
 const verificarToken = require("../middlewares/verificarToken");
 const verificarRol = require("../middlewares/verificarRol");
+const actualizarPrestamosVencidos = require("../src/services/actualizarPrestamosVencidos");
 
 const router = express.Router();
 
@@ -10,6 +11,7 @@ router.use(verificarToken, verificarRol("ADMIN"));
 // GET /api/estadisticas — resumen operativo exclusivo para administradores.
 router.get("/", async (req, res) => {
   try {
+    await actualizarPrestamosVencidos();
     const ahora = new Date();
     const inicioPeriodo = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - 5, 1));
 
