@@ -101,3 +101,32 @@
   .dashboard-paginacion{gap:9px}
   .dashboard-pagina{padding:7px 10px}
 }
+
+
+/* Listas con seis resultados por página */
+.dashboard-lista-paginada{min-width:0}
+.dashboard-lista-items{display:grid;gap:0}
+.dashboard-lista-fila{display:grid;grid-template-columns:34px minmax(0,1fr) 44px;align-items:center;gap:10px;min-height:49px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.dashboard-lista-fila:last-child{border-bottom:0}
+.dashboard-lista-posicion{color:var(--muted);font-size:.7rem;font-weight:800;font-variant-numeric:tabular-nums}
+.dashboard-lista-nombre{min-width:0;overflow-wrap:anywhere;color:var(--ink);font-size:.82rem}
+.dashboard-lista-total{color:var(--ink);font-size:.85rem;text-align:right}
+.dashboard-lista-paginada>.dashboard-paginacion{padding-top:13px}
+.dashboard-libro-fila{grid-template-columns:minmax(0,1fr);gap:5px;padding:11px 2px}
+.dashboard-libro-principal{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:10px}
+.dashboard-libro-titulo{min-width:0;color:var(--ink);font-size:.82rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.dashboard-libro-secundario{display:flex;justify-content:space-between;gap:10px;padding-left:44px;color:var(--muted);font-size:.72rem}
+.dashboard-libro-secundario strong{flex:none;color:var(--ink);font-size:.72rem}
+.dashboard-recientes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px;margin-top:18px}
+.dashboard-recientes>.dashboard-panel{min-width:0;margin:0;height:100%}
+.dashboard-recientes .dashboard-panel-titulo{align-items:flex-start}
+.dashboard-recientes .dashboard-panel-titulo>p{white-space:nowrap}
+.dashboard-recientes .dashboard-resena-item{min-height:116px}
+.dashboard-recientes .dashboard-actividad-item{min-height:76px}
+.dashboard-recientes .dashboard-paginacion{gap:8px;flex-wrap:wrap}
+@media(max-width:900px){.dashboard-recientes{grid-template-columns:1fr}}
+@media(max-width:600px){
+  .dashboard-recientes{gap:14px;margin-top:14px}
+  .dashboard-recientes .dashboard-panel-titulo>p{white-space:normal}
+  .dashboard-libro-secundario{padding-left:40px}
+}
