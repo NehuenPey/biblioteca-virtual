@@ -81,6 +81,8 @@ function renderizarEstados(indicadores) {
     ["Aprobados · Pendientes de retiro", indicadores.prestamosAprobados],
     ["Pendientes de aprobación", indicadores.prestamosPendientes],
     ["Devueltos", indicadores.prestamosDevueltos],
+    ["Rechazados", indicadores.prestamosRechazados],
+    ["Cancelados", indicadores.prestamosCancelados],
     ["Total de préstamos registrados", indicadores.totalPrestamos],
   ];
   estados.forEach(([nombre, total]) => {
@@ -130,9 +132,12 @@ function renderizarActividad(actividad) {
     const fila = elementoDashboard("article", "dashboard-actividad-item");
     const tipo = elementoDashboard("span", "dashboard-actividad-punto");
     tipo.setAttribute("aria-hidden", "true");
-    const descripcion = elementoDashboard("p", "", item.descripcion);
-    fila.append(tipo, descripcion, elementoDashboard("span", "dashboard-actividad-detalle", item.detalle));
-    fila.appendChild(elementoDashboard("small", "", formatearFechaDashboard(item.fecha)));
+    const informacion = elementoDashboard("div", "dashboard-actividad-info");
+    informacion.append(
+      elementoDashboard("p", "", item.descripcion),
+      elementoDashboard("small", "", formatearFechaDashboard(item.fecha)),
+    );
+    fila.append(tipo, informacion, elementoDashboard("span", "dashboard-actividad-detalle", item.detalle));
     contenedor.appendChild(fila);
   });
 }
