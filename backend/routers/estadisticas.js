@@ -40,6 +40,7 @@ router.get("/", async (req, res) => {
       prestamosRecientes,
       usuariosRecientes,
       resenasRecientes,
+      resenasActividadRecientes,
     ] = await Promise.all([
       prisma.book.count(),
       prisma.bookCopy.count(),
@@ -88,6 +89,11 @@ router.get("/", async (req, res) => {
         take: resenasPorPagina,
         orderBy: { createdAt: "desc" },
         select: { id: true, calificacion: true, comentario: true, createdAt: true, user: { select: { nombre: true, apellido: true } }, book: { select: { titulo: true } } },
+      }),
+      prisma.review.findMany({
+        take: 50,
+        orderBy: { createdAt: "desc" },
+        select: { id: true, calificacion: true, createdAt: true, user: { select: { nombre: true, apellido: true } }, book: { select: { titulo: true } } },
       }),
     ]);
 
@@ -152,6 +158,13 @@ router.get("/", async (req, res) => {
         fecha: item.createdAt,
         descripcion: `Se registró ${item.nombre} ${item.apellido}`,
         detalle: "Nuevo lector",
+      })),
+      ...resenasActividadRecientes.map((item) => ({
+        id: `resena-${item.id}`,
+        tipo: "resena",
+        fecha: item.createdAt,
+        descripcion: `${item.user.nombre} ${item.user.apellido} reseñó «${item.book.titulo}»`,
+        detalle: `${item.calificacion}/5 estrellas`,
       })),
     ]
       .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
