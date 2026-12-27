@@ -57,3 +57,47 @@
 .dashboard-actividad-info{min-width:0;display:grid;gap:5px}
 .dashboard-actividad-info p{margin:0;color:var(--ink);font-size:.82rem;line-height:1.5}
 .dashboard-actividad-info small{color:var(--muted);font-size:.72rem}
+
+
+/* Navegación horizontal de gráficos y rankings */
+.dashboard-carrusel{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:8px;min-width:0}
+.dashboard-carrusel-track{display:flex;gap:12px;min-width:0;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;scroll-snap-type:x mandatory;scrollbar-width:none;padding:8px 2px 14px}
+.dashboard-carrusel-track::-webkit-scrollbar{display:none}
+.dashboard-flecha{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--white);color:var(--ink);font-size:1.5rem;line-height:1;cursor:pointer;transition:background .2s ease,border-color .2s ease}
+.dashboard-flecha:hover{background:var(--blue);border-color:var(--blue)}
+.dashboard-track-meses{align-items:flex-end;min-height:225px}
+.dashboard-mes-card{flex:0 0 82px;scroll-snap-align:start}
+.dashboard-track-generos,.dashboard-track-populares{align-items:stretch}
+.dashboard-genero-card,.dashboard-libro-card{flex:0 0 min(230px,80%);min-width:0;display:flex;flex-direction:column;gap:12px;padding:17px;border:1px solid var(--line);border-radius:15px;background:#fff;scroll-snap-align:start}
+.dashboard-genero-card{justify-content:center;min-height:118px}
+.dashboard-genero-nombre{overflow-wrap:anywhere;color:var(--ink);font-size:.85rem;font-weight:700}
+.dashboard-genero-card>strong{font-size:1.35rem}
+.dashboard-libro-card{min-height:190px}
+.dashboard-libro-posicion{color:var(--muted);font-size:.72rem;font-weight:800}
+.dashboard-libro-card h3{margin:0;color:var(--ink);font-size:.95rem;line-height:1.35}
+.dashboard-libro-card>p{margin:-7px 0 0;color:var(--muted);font-size:.76rem}
+.dashboard-libro-prestamos{margin-top:auto;color:var(--ink);font-size:.85rem}
+.dashboard-libro-datos{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:.7rem}
+.dashboard-resenas-panel{margin-top:18px}
+.dashboard-resenas{display:grid;gap:0}
+.dashboard-resena-item{padding:16px 0;border-bottom:1px solid var(--line)}
+.dashboard-resena-item:last-child{border-bottom:0}
+.dashboard-resena-encabezado{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.dashboard-resena-lector{display:grid;gap:4px;min-width:0}
+.dashboard-resena-lector strong{color:var(--ink);font-size:.82rem}
+.dashboard-resena-lector span{color:var(--muted);font-size:.76rem}
+.dashboard-resena-estrellas{flex:none;color:#a66b32;font-size:.8rem}
+.dashboard-resena-comentario{margin:10px 0 7px;color:var(--ink);font-size:.84rem;line-height:1.6;overflow-wrap:anywhere}
+.dashboard-resena-item>small{color:var(--muted);font-size:.72rem}
+.dashboard-paginacion{display:flex;align-items:center;justify-content:center;gap:14px;padding-top:18px}
+.dashboard-pagina{min-height:36px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--white);color:var(--ink);font:700 .75rem inherit;cursor:pointer}
+.dashboard-pagina:disabled{opacity:.4;cursor:not-allowed}
+.dashboard-pagina-indicador{color:var(--muted);font-size:.75rem}
+@media(max-width:600px){
+  .dashboard-carrusel{grid-template-columns:30px minmax(0,1fr) 30px;gap:5px}
+  .dashboard-flecha{width:30px;height:30px}
+  .dashboard-mes-card{flex-basis:70px}
+  .dashboard-genero-card,.dashboard-libro-card{flex-basis: min(210px,85%)}
+  .dashboard-paginacion{gap:9px}
+  .dashboard-pagina{padding:7px 10px}
+}
