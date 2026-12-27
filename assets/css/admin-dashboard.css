@@ -90,7 +90,7 @@
 .dashboard-resena-comentario{margin:10px 0 7px;color:var(--ink);font-size:.84rem;line-height:1.6;overflow-wrap:anywhere}
 .dashboard-resena-item>small{color:var(--muted);font-size:.72rem}
 .dashboard-paginacion{display:flex;align-items:center;justify-content:center;gap:14px;padding-top:18px}
-.dashboard-pagina{min-height:36px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--white);color:var(--ink);font:700 .75rem inherit;cursor:pointer}
+.dashboard-pagina{min-height:36px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--white);color:var(--ink);font-family:inherit;font-size:.75rem;font-weight:700;cursor:pointer}
 .dashboard-pagina:disabled{opacity:.4;cursor:not-allowed}
 .dashboard-pagina-indicador{color:var(--muted);font-size:.75rem}
 @media(max-width:600px){
