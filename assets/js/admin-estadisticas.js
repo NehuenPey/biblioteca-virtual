@@ -1,6 +1,9 @@
 const mensajeDashboard = document.getElementById("dashboard-mensaje");
 const botonActualizarDashboard = document.getElementById("actualizar-estadisticas");
 let paginaResenasActual = 1;
+let paginaActividadActual = 1;
+let paginaGenerosActual = 1;
+let paginaPopularesActual = 1;
 
 function elementoDashboard(etiqueta, clase, texto) {
   const elemento = document.createElement(etiqueta);
@@ -42,6 +45,21 @@ function crearCarruselDashboard(contenedor, claseTrack) {
   return track;
 }
 
+function renderizarPaginacion(contenedor, pagina, totalPaginas, alCambiar) {
+  contenedor.replaceChildren();
+  if (totalPaginas <= 1) return;
+  const anterior = elementoDashboard("button", "dashboard-pagina", "‹ Anterior");
+  anterior.type = "button";
+  anterior.disabled = pagina <= 1;
+  anterior.addEventListener("click", () => alCambiar(pagina - 1));
+  const indicador = elementoDashboard("span", "dashboard-pagina-indicador", "Página " + pagina + " de " + totalPaginas);
+  const siguiente = elementoDashboard("button", "dashboard-pagina", "Siguiente ›");
+  siguiente.type = "button";
+  siguiente.disabled = pagina >= totalPaginas;
+  siguiente.addEventListener("click", () => alCambiar(pagina + 1));
+  contenedor.append(anterior, indicador, siguiente);
+}
+
 function renderizarIndicadores(datos) {
   const valores = {
     "stat-libros": datos.totalLibros,
@@ -78,23 +96,29 @@ function renderizarPrestamosMensuales(meses) {
 
 function renderizarGeneros(generos) {
   const contenedor = document.getElementById("grafico-generos");
+  const lista = elementoDashboard("div", "dashboard-lista-items");
+  const inicio = (paginaGenerosActual - 1) * 6;
+  const visibles = generos.slice(inicio, inicio + 6);
   if (!generos.length) {
     contenedor.replaceChildren(elementoDashboard("p", "dashboard-vacio", "Todavía no hay géneros para mostrar."));
     return;
   }
-  const track = crearCarruselDashboard(contenedor, "dashboard-track-generos");
-  const maximo = Math.max(1, ...generos.map((item) => item.total));
-  generos.forEach((item) => {
-    const tarjeta = elementoDashboard("article", "dashboard-genero-card");
-    tarjeta.append(elementoDashboard("span", "dashboard-genero-nombre", item.genero), elementoDashboard("strong", "", String(item.total)));
-    const fondo = elementoDashboard("div", "dashboard-genero-fondo");
-    const barra = elementoDashboard("div", "dashboard-genero-valor");
-    barra.style.width = (item.total / maximo) * 100 + "%";
-    fondo.appendChild(barra);
-    tarjeta.appendChild(fondo);
-    track.appendChild(tarjeta);
+  visibles.forEach((item, indice) => {
+    const fila = elementoDashboard("div", "dashboard-lista-fila");
+    fila.append(
+      elementoDashboard("span", "dashboard-lista-posicion", String(inicio + indice + 1).padStart(2, "0")),
+      elementoDashboard("span", "dashboard-lista-nombre", item.genero),
+      elementoDashboard("strong", "dashboard-lista-total", String(item.total)),
+    );
+    lista.appendChild(fila);
   });
-  window.requestAnimationFrame(track.actualizarFlechas);
+  contenedor.replaceChildren(lista);
+  const paginacion = elementoDashboard("div", "dashboard-paginacion");
+  renderizarPaginacion(paginacion, paginaGenerosActual, Math.ceil(generos.length / 6), (pagina) => {
+    paginaGenerosActual = pagina;
+    renderizarGeneros(generos);
+  });
+  contenedor.appendChild(paginacion);
 }
 
 function renderizarEstados(indicadores) {
@@ -119,28 +143,35 @@ function renderizarEstados(indicadores) {
 
 function renderizarPopulares(libros) {
   const contenedor = document.getElementById("tabla-populares");
+  const lista = elementoDashboard("div", "dashboard-lista-items");
+  const inicio = (paginaPopularesActual - 1) * 6;
+  const visibles = libros.slice(inicio, inicio + 6);
   if (!libros.length) {
     contenedor.replaceChildren(elementoDashboard("p", "dashboard-vacio", "Todavía no hay préstamos registrados."));
     return;
   }
-  const track = crearCarruselDashboard(contenedor, "dashboard-track-populares");
-  libros.forEach((libro, indice) => {
-    const tarjeta = elementoDashboard("article", "dashboard-libro-card");
-    tarjeta.append(
-      elementoDashboard("span", "dashboard-libro-posicion", "#" + (indice + 1)),
-      elementoDashboard("h3", "", libro.titulo),
-      elementoDashboard("p", "", libro.autor),
-      elementoDashboard("strong", "dashboard-libro-prestamos", libro.prestamos + " préstamos"),
+  visibles.forEach((libro, indice) => {
+    const fila = elementoDashboard("div", "dashboard-lista-fila dashboard-libro-fila");
+    const principal = elementoDashboard("div", "dashboard-libro-principal");
+    principal.append(
+      elementoDashboard("span", "dashboard-lista-posicion", String(inicio + indice + 1).padStart(2, "0")),
+      elementoDashboard("div", "dashboard-libro-titulo", libro.titulo),
     );
-    const datos = elementoDashboard("div", "dashboard-libro-datos");
-    datos.append(
-      elementoDashboard("span", "", libro.favoritos + " favoritos"),
-      elementoDashboard("span", "", libro.cantidadResenas ? libro.promedio.toFixed(1) + " / 5 (" + libro.cantidadResenas + ")" : "Sin reseñas"),
+    const secundario = elementoDashboard("div", "dashboard-libro-secundario");
+    secundario.append(
+      elementoDashboard("span", "", libro.autor),
+      elementoDashboard("strong", "", libro.prestamos + " préstamos"),
     );
-    tarjeta.appendChild(datos);
-    track.appendChild(tarjeta);
+    fila.append(principal, secundario);
+    lista.appendChild(fila);
   });
-  window.requestAnimationFrame(track.actualizarFlechas);
+  contenedor.replaceChildren(lista);
+  const paginacion = elementoDashboard("div", "dashboard-paginacion");
+  renderizarPaginacion(paginacion, paginaPopularesActual, Math.ceil(libros.length / 6), (pagina) => {
+    paginaPopularesActual = pagina;
+    renderizarPopulares(libros);
+  });
+  contenedor.appendChild(paginacion);
 }
 
 function renderizarResenas(resenas) {
@@ -148,12 +179,10 @@ function renderizarResenas(resenas) {
   const paginacion = document.getElementById("paginacion-resenas");
   contenedor.replaceChildren();
   paginacion.replaceChildren();
-
   if (!resenas.items.length) {
     contenedor.appendChild(elementoDashboard("p", "dashboard-vacio", "Todavía no hay reseñas publicadas."));
     return;
   }
-
   resenas.items.forEach((resena) => {
     const tarjeta = elementoDashboard("article", "dashboard-resena-item");
     const encabezado = elementoDashboard("div", "dashboard-resena-encabezado");
@@ -170,29 +199,22 @@ function renderizarResenas(resenas) {
     );
     contenedor.appendChild(tarjeta);
   });
-
-  if (resenas.totalPaginas > 1) {
-    const anterior = elementoDashboard("button", "dashboard-pagina", "Anterior");
-    anterior.type = "button";
-    anterior.disabled = resenas.pagina <= 1;
-    anterior.addEventListener("click", () => cargarEstadisticas(resenas.pagina - 1));
-    const indicador = elementoDashboard("span", "dashboard-pagina-indicador", "Página " + resenas.pagina + " de " + resenas.totalPaginas);
-    const siguiente = elementoDashboard("button", "dashboard-pagina", "Siguiente");
-    siguiente.type = "button";
-    siguiente.disabled = resenas.pagina >= resenas.totalPaginas;
-    siguiente.addEventListener("click", () => cargarEstadisticas(resenas.pagina + 1));
-    paginacion.append(anterior, indicador, siguiente);
-  }
+  renderizarPaginacion(paginacion, resenas.pagina, resenas.totalPaginas, (pagina) => cargarEstadisticas(pagina));
 }
 
 function renderizarActividad(actividad) {
   const contenedor = document.getElementById("lista-actividad");
+  const paginacion = document.getElementById("paginacion-actividad");
   contenedor.replaceChildren();
+  paginacion.replaceChildren();
   if (!actividad.length) {
     contenedor.appendChild(elementoDashboard("p", "dashboard-vacio", "Todavía no hay actividad registrada."));
     return;
   }
-  actividad.forEach((item) => {
+  const totalPaginas = Math.ceil(actividad.length / 5);
+  if (paginaActividadActual > totalPaginas) paginaActividadActual = Math.max(1, totalPaginas);
+  const visibles = actividad.slice((paginaActividadActual - 1) * 5, paginaActividadActual * 5);
+  visibles.forEach((item) => {
     const fila = elementoDashboard("article", "dashboard-actividad-item");
     const punto = elementoDashboard("span", "dashboard-actividad-punto");
     punto.setAttribute("aria-hidden", "true");
@@ -204,13 +226,16 @@ function renderizarActividad(actividad) {
     fila.append(punto, informacion, elementoDashboard("span", "dashboard-actividad-detalle", item.detalle));
     contenedor.appendChild(fila);
   });
+  renderizarPaginacion(paginacion, paginaActividadActual, totalPaginas, (pagina) => {
+    paginaActividadActual = pagina;
+    renderizarActividad(actividad);
+  });
 }
 
 async function cargarEstadisticas(paginaResenas = paginaResenasActual) {
   botonActualizarDashboard.disabled = true;
   botonActualizarDashboard.textContent = "Actualizando...";
   mostrarMensajeDashboard("Consultando los datos de la biblioteca...");
-
   try {
     const token = sessionStorage.getItem("papiroToken");
     if (!token) {
