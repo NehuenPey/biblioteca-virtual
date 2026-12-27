@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Estadísticas y actividad de la Biblioteca Virtual Papiro.">
+  <title>Estadísticas | Papiro</title>
+  <link rel="stylesheet" href="./assets/css/papiro.css">
+  <link rel="stylesheet" href="./assets/css/auth.css?v=navbar-buscador-1">
+  <link rel="stylesheet" href="./assets/css/admin-dashboard.css?v=etapa6-1">
+</head>
+<body>
+  <header class="header">
+    <nav class="navegacion">
+      <a href="index.html" class="logo">
+        <span class="logo-nombre">Papiro</span>
+        <span class="logo-descripcion">Biblioteca Virtual</span>
+      </a>
+      <ul class="menu">
+        <li><a href="index.html">Inicio</a></li>
+        <li><a href="catalogo.html">Catálogo</a></li>
+        <li><a href="contacto.html">Contacto</a></li>
+      </ul>
+      <div class="navegacion-derecha">
+        <div class="buscador-global-contenedor">
+          <button type="button" id="abrir-buscador-global" class="boton-abrir-buscador" aria-label="Abrir buscador" aria-expanded="false" aria-controls="buscador-global">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+          </button>
+          <form id="buscador-global" class="buscador-global" action="catalogo.html" method="GET" role="search" hidden>
+            <input type="search" id="busqueda-global" name="q" placeholder="Buscar libros, autores..." aria-label="Buscar libros, autores, géneros o ISBN" autocomplete="off">
+            <button type="submit" aria-label="Buscar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+            </button>
+          </form>
+        </div>
+        <div id="auth-nav" class="auth-nav"></div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="dashboard-admin">
+    <section class="dashboard-hero">
+      <div>
+        <span class="etiqueta">Panel de administración</span>
+        <h1>Estadísticas de Papiro</h1>
+        <p>Una mirada general al crecimiento de la biblioteca y su actividad.</p>
+      </div>
+      <button type="button" id="actualizar-estadisticas" class="dashboard-actualizar">Actualizar datos</button>
+    </section>
+
+    <p id="dashboard-mensaje" class="dashboard-mensaje" role="status" aria-live="polite">Cargando estadísticas...</p>
+
+    <section class="dashboard-indicadores" aria-label="Indicadores generales">
+      <article class="dashboard-indicador"><span>Libros registrados</span><strong id="stat-libros">—</strong><small>Títulos en el catálogo</small></article>
+      <article class="dashboard-indicador"><span>Ejemplares disponibles</span><strong id="stat-disponibles">—</strong><small id="stat-ejemplares-total">— ejemplares en total</small></article>
+      <article class="dashboard-indicador"><span>Préstamos activos</span><strong id="stat-activos">—</strong><small>Actualmente en manos de lectores</small></article>
+      <article class="dashboard-indicador dashboard-indicador-alerta"><span>Préstamos vencidos</span><strong id="stat-vencidos">—</strong><small>Requieren seguimiento</small></article>
+      <article class="dashboard-indicador"><span>Lectores registrados</span><strong id="stat-usuarios">—</strong><small>Cuentas activas de lectores</small></article>
+      <article class="dashboard-indicador"><span>Reseñas publicadas</span><strong id="stat-resenas">—</strong><small>Opiniones de la comunidad</small></article>
+    </section>
+
+    <section class="dashboard-graficos">
+      <article class="dashboard-panel">
+        <div class="dashboard-panel-titulo"><div><span class="etiqueta">Actividad</span><h2>Préstamos por mes</h2></div><p>Últimos seis meses</p></div>
+        <div id="grafico-prestamos" class="dashboard-barras dashboard-barras-meses"><p class="dashboard-vacio">Cargando gráfico...</p></div>
+      </article>
+      <article class="dashboard-panel">
+        <div class="dashboard-panel-titulo"><div><span class="etiqueta">Colección</span><h2>Géneros populares</h2></div><p>Libros registrados</p></div>
+        <div id="grafico-generos" class="dashboard-generos"><p class="dashboard-vacio">Cargando géneros...</p></div>
+      </article>
+    </section>
+
+    <section class="dashboard-graficos dashboard-graficos-secundarios">
+      <article class="dashboard-panel">
+        <div class="dashboard-panel-titulo"><div><span class="etiqueta">Circulación</span><h2>Estado de los préstamos</h2></div><p>Distribución actual e histórica</p></div>
+        <div id="grafico-estados" class="dashboard-estados"></div>
+      </article>
+      <article class="dashboard-panel">
+        <div class="dashboard-panel-titulo"><div><span class="etiqueta">Comunidad</span><h2>Libros más solicitados</h2></div><p>Por cantidad de préstamos</p></div>
+        <div id="tabla-populares" class="dashboard-tabla-contenedor"><p class="dashboard-vacio">Cargando ranking...</p></div>
+      </article>
+    </section>
+
+    <section class="dashboard-panel dashboard-actividad-panel">
+      <div class="dashboard-panel-titulo"><div><span class="etiqueta">En tiempo real al consultar</span><h2>Actividad reciente</h2></div><p>Últimos movimientos registrados</p></div>
+      <div id="lista-actividad" class="dashboard-actividad"><p class="dashboard-vacio">Cargando actividad...</p></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-contenido"><div><span class="footer-logo">Papiro</span><p>Biblioteca Virtual</p></div><p>&copy; 2026 Papiro. Todos los derechos reservados.</p></div>
+  </footer>
+
+  <script src="./assets/js/buscador-global.js"></script>
+  <script src="./assets/js/auth.js"></script>
+  <script src="./assets/js/admin-estadisticas.js"></script>
+</body>
+</html>
