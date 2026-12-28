@@ -390,25 +390,34 @@ function crearCentroNotificaciones(usuario) {
     }
 
     item.addEventListener("click", async () => {
-      if (notificacion.readAt) return;
-      item.disabled = true;
-      try {
-        const respuesta = await fetch(`/api/notificaciones/${encodeURIComponent(notificacion.id)}/leer`, {
-          method: "PATCH",
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const datos = await respuesta.json();
-        if (!respuesta.ok) throw new Error(datos.error || "No se pudo marcar como leída.");
-        notificacion.readAt = datos.notificacion?.readAt || new Date().toISOString();
-        item.classList.remove("no-leida");
-        item.querySelector(".notificaciones-punto")?.remove();
-        actualizarContador(Math.max(0, noLeidas - 1));
-      } catch (error) {
-        console.error("No se pudo marcar la notificación como leída:", error);
-        mostrarNotificacionGlobal(error.message, "error");
-      } finally {
+      const destino = notificacion.type === "NEW_REVIEW" &&
+        notificacion.entidadTipo === "BOOK" && notificacion.entidadId
+        ? `libro.html?id=${encodeURIComponent(notificacion.entidadId)}#resenas`
+        : null;
+
+      if (!notificacion.readAt) {
+        item.disabled = true;
+        try {
+          const respuesta = await fetch(`/api/notificaciones/${encodeURIComponent(notificacion.id)}/leer`, {
+            method: "PATCH",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const datos = await respuesta.json();
+          if (!respuesta.ok) throw new Error(datos.error || "No se pudo marcar como leída.");
+          notificacion.readAt = datos.notificacion?.readAt || new Date().toISOString();
+          item.classList.remove("no-leida");
+          item.querySelector(".notificaciones-punto")?.remove();
+          actualizarContador(Math.max(0, noLeidas - 1));
+        } catch (error) {
+          console.error("No se pudo marcar la notificación como leída:", error);
+          mostrarNotificacionGlobal(error.message, "error");
+          item.disabled = false;
+          return;
+        }
         item.disabled = false;
       }
+
+      if (destino) window.location.href = destino;
     });
     return item;
   }
