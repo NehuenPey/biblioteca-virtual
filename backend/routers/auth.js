@@ -6,6 +6,7 @@ const router = express.Router();
 const { generarToken } = require("../src/utils/jwt");
 const verificarToken = require("../middlewares/verificarToken");
 const verificarRol = require("../middlewares/verificarRol");
+const { notificarAdministradores } = require("../src/services/notificaciones");
 
 const SALT_ROUNDS = 12;
 
@@ -84,6 +85,18 @@ router.post("/registro", async (req, res) => {
         createdAt: true,
       },
     });
+
+    try {
+      await notificarAdministradores({
+        type: "NEW_READER",
+        titulo: "Nuevo lector registrado",
+        mensaje: `${usuario.nombre} ${usuario.apellido} creó una cuenta en Papiro.`,
+        entidadTipo: "USER",
+        entidadId: usuario.id,
+      });
+    } catch (error) {
+      console.error("No se pudo notificar el nuevo registro:", error);
+    }
 
     return res.status(201).json({
       mensaje: "Usuario registrado correctamente.",
