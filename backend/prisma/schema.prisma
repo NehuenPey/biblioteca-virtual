@@ -29,6 +29,20 @@ enum LoanStatus {
   OVERDUE
 }
 
+enum NotificationType {
+  LOAN_REQUEST
+  LOAN_APPROVED
+  LOAN_DELIVERED
+  LOAN_DUE_SOON
+  LOAN_OVERDUE
+  LOAN_RETURNED
+  LOAN_CANCELLED
+  LOAN_REJECTED
+  NEW_REVIEW
+  NEW_READER
+  SYSTEM
+}
+
 model User {
   id           String     @id @default(cuid())
   nombre       String
@@ -43,6 +57,7 @@ model User {
   loans        Loan[]
   favorites    Favorite[]
   reviews      Review[]
+  notifications Notification[]
 }
 
 model Book {
@@ -126,4 +141,22 @@ model Review {
 
   @@unique([userId, bookId])
   @@index([bookId, createdAt])
+}
+
+
+model Notification {
+  id          String           @id @default(cuid())
+  userId      String
+  type        NotificationType @default(SYSTEM)
+  titulo      String
+  mensaje     String
+  entidadTipo String?
+  entidadId   String?
+  readAt      DateTime?
+  createdAt   DateTime         @default(now())
+
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([userId, createdAt])
 }
