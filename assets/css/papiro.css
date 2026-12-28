@@ -2461,3 +2461,107 @@ main {
     padding: 17px;
   }
 }
+
+
+/* Ficha técnica del libro — presentación mejorada */
+.detalle-contenido {
+  align-items: start;
+  gap: clamp(30px, 5vw, 68px);
+}
+.detalle-informacion {
+  min-width: 0;
+}
+.detalle-genero {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--pink);
+  color: var(--ink);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+.detalle-informacion > h1 {
+  margin: 14px 0 8px;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.12;
+  letter-spacing: -.045em;
+}
+.detalle-autor {
+  margin-bottom: 26px;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+.detalle-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 26px 0;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fff 0%, #fbf8f4 100%);
+}
+.detalle-datos-titulo {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 1.08rem;
+}
+.detalle-dato {
+  min-width: 0;
+  margin: 0;
+  padding: 13px 14px;
+  border: 1px solid rgba(38, 52, 74, .07);
+  border-radius: 12px;
+  background: rgba(255,255,255,.82);
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.detalle-dato strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-size: .7rem;
+  font-weight: 800;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.detalle-dato .disponible,
+.detalle-dato .prestado {
+  font-weight: 800;
+}
+.detalle-sinopsis {
+  margin: 28px 0;
+  padding: 4px 0 4px 20px;
+  border-left: 3px solid #bd7184;
+}
+.detalle-sinopsis h2 {
+  margin-bottom: 10px;
+  color: var(--ink);
+  font-size: 1.25rem;
+}
+.detalle-sinopsis p {
+  margin: 0;
+  color: #586477;
+  font-size: .94rem;
+  line-height: 1.85;
+  white-space: pre-line;
+}
+@media (max-width: 600px) {
+  .detalle-datos {
+    grid-template-columns: 1fr;
+    padding: 15px;
+    gap: 9px;
+  }
+  .detalle-datos-titulo {
+    margin-bottom: 2px;
+  }
+  .detalle-autor {
+    margin-bottom: 18px;
+  }
+}
