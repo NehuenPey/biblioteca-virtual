@@ -3,6 +3,7 @@ const contenedorDetalle = document.getElementById("detalle-libro");
 let ejemplarDisponibleId = null;
 let solicitudEnProceso = false;
 let libroEsFavorito = false;
+let prestamoCancelableId = null;
 
 function obtenerIdLibro() {
   const parametros = new URLSearchParams(window.location.search);
@@ -64,6 +65,30 @@ async function obtenerEjemplarDisponible(libroId) {
   return (
     datos.ejemplares.find((ejemplar) => ejemplar.disponible === true) ?? null
   );
+}
+
+async function cargarPrestamoCancelable(libroId) {
+  prestamoCancelableId = null;
+  const token = obtenerToken();
+  if (!token) return;
+
+  const respuesta = await fetch("/api/prestamos/mis-prestamos", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const datos = await respuesta.json();
+  if (respuesta.status === 401 || respuesta.status === 403) {
+    cerrarSesion();
+    return;
+  }
+  if (!respuesta.ok || !Array.isArray(datos.prestamos)) {
+    throw new Error(datos.error || "No se pudo consultar tu solicitud de préstamo.");
+  }
+
+  const solicitud = datos.prestamos.find((prestamo) =>
+    prestamo.estado === "APPROVED" &&
+    prestamo.bookCopy?.book?.id === libroId
+  );
+  prestamoCancelableId = solicitud?.id || null;
 }
 
 async function cargarEstadoFavorito(libroId) {
@@ -246,13 +271,13 @@ function renderizarDetalleLibro(libro, usuario) {
       informacion.appendChild(botonFavorito);
     }
 
-    const boton = crearElemento(
-      "button",
-      "boton-reservar",
-      disponible ? "Solicitar préstamo" : "No disponible",
-    );
+    const textoAccion = prestamoCancelableId
+      ? "Cancelar solicitud"
+      : disponible ? "Solicitar préstamo" : "No disponible";
+    const boton = crearElemento("button", "boton-reservar", textoAccion);
     boton.id = "boton-reservar";
-    boton.disabled = !disponible;
+    boton.disabled = !prestamoCancelableId && !disponible;
+    if (prestamoCancelableId) boton.classList.add("boton-cancelar-prestamo");
 
     const mensaje = crearElemento("p", "mensaje-prestamo");
     mensaje.id = "mensaje-prestamo";
@@ -542,10 +567,58 @@ function abrirEditorLibro(libro) {
 function configurarBotonReserva() {
   const boton = document.getElementById("boton-reservar");
 
-  if (!boton || !ejemplarDisponibleId || obtenerUsuario()?.role === "ADMIN")
-    return;
+  if (!boton || obtenerUsuario()?.role === "ADMIN") return;
 
-  boton.addEventListener("click", solicitarPrestamo);
+  if (prestamoCancelableId) {
+    boton.addEventListener("click", cancelarSolicitudDesdeDetalle);
+  } else if (ejemplarDisponibleId) {
+    boton.addEventListener("click", solicitarPrestamo);
+  }
+}
+
+async function cancelarSolicitudDesdeDetalle() {
+  const boton = document.getElementById("boton-reservar");
+  if (!boton || !prestamoCancelableId || solicitudEnProceso) return;
+
+  if (!window.confirm("¿Querés cancelar esta solicitud? Podrás volver a solicitar el libro si sigue disponible.")) return;
+
+  const token = obtenerToken();
+  if (!token) {
+    window.location.href = "login.html";
+    return;
+  }
+
+  solicitudEnProceso = true;
+  boton.disabled = true;
+  boton.textContent = "Cancelando...";
+  try {
+    const respuesta = await fetch(
+      `/api/prestamos/${encodeURIComponent(prestamoCancelableId)}/cancelar`,
+      {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      },
+    );
+    const datos = await respuesta.json();
+    if (respuesta.status === 401 || respuesta.status === 403) {
+      cerrarSesion();
+      throw new Error("Tu sesión expiró. Iniciá sesión nuevamente.");
+    }
+    if (!respuesta.ok) throw new Error(datos.error || "No se pudo cancelar la solicitud.");
+
+    prestamoCancelableId = null;
+    const ejemplar = await obtenerEjemplarDisponible(obtenerIdLibro());
+    ejemplarDisponibleId = ejemplar ? ejemplar.id : null;
+    await actualizarContadorPrestamos(obtenerUsuario());
+    renderizarDetalleLibro(buscarLibro(obtenerIdLibro()), obtenerUsuario());
+    mostrarMensajePrestamo(datos.mensaje || "Solicitud cancelada correctamente.", "exito");
+  } catch (error) {
+    mostrarMensajePrestamo(error.message, "error");
+    boton.disabled = false;
+    boton.textContent = "Cancelar solicitud";
+  } finally {
+    solicitudEnProceso = false;
+  }
 }
 
 async function solicitarPrestamo() {
@@ -662,6 +735,7 @@ async function iniciarDetalleLibro() {
 
     if (usuario?.role === "READER") {
       await cargarEstadoFavorito(libro.id);
+      await cargarPrestamoCancelable(libro.id);
     }
 
     const ejemplar = await obtenerEjemplarDisponible(libro.id);
@@ -782,6 +856,7 @@ function crearTarjetaResena(resena, usuario, resenaPropia, recargar) {
 
 async function renderizarSeccionResenas(libro, usuario) {
   const seccion = crearElemento("section", "seccion-resenas");
+  seccion.id = "resenas";
   seccion.setAttribute("aria-labelledby", "titulo-resenas");
 
   const encabezado = crearElemento("div", "encabezado-resenas");
