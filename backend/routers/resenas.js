@@ -135,8 +135,8 @@ router.post("/:bookId", verificarToken, verificarRol("READER"), async (req, res)
         type: "NEW_REVIEW",
         titulo: "Nueva reseña publicada",
         mensaje: `${resena.user.nombre} ${resena.user.apellido} publicó una reseña para un libro.`,
-        entidadTipo: "REVIEW",
-        entidadId: resena.id,
+        entidadTipo: "BOOK",
+        entidadId: libro.id,
       });
     } catch (error) {
       console.error("No se pudo notificar la nueva reseña:", error);
