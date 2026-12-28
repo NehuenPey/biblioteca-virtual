@@ -4,6 +4,37 @@ const prisma = require("../src/config/database");
 const verificarToken = require("../middlewares/verificarToken");
 const verificarRol = require("../middlewares/verificarRol");
 const actualizarPrestamosVencidos = require("../src/services/actualizarPrestamosVencidos");
+const { crearNotificacion, notificarAdministradores } = require("../src/services/notificaciones");
+
+async function notificarPrestamo(prestamo, type, titulo, mensaje) {
+  if (!prestamo?.userId) return;
+  try {
+    await crearNotificacion({
+      userId: prestamo.userId,
+      type,
+      titulo,
+      mensaje,
+      entidadTipo: "LOAN",
+      entidadId: prestamo.id,
+    });
+  } catch (error) {
+    console.error("No se pudo crear la notificación del préstamo:", error);
+  }
+}
+
+async function notificarAdminsPrestamo(type, titulo, mensaje, prestamo) {
+  try {
+    await notificarAdministradores({
+      type,
+      titulo,
+      mensaje,
+      entidadTipo: "LOAN",
+      entidadId: prestamo?.id || null,
+    });
+  } catch (error) {
+    console.error("No se pudo notificar a los administradores:", error);
+  }
+}
 
 const router = express.Router();
 
@@ -89,6 +120,9 @@ router.post("/", verificarToken, verificarRol("READER"), async (req, res) => {
         isolationLevel: "Serializable",
       },
     );
+
+    await notificarPrestamo(solicitud, "LOAN_APPROVED", "Préstamo aprobado", `Tu solicitud para «${solicitud.bookCopy.book.titulo}» fue aprobada. Ya podés retirar el ejemplar en la biblioteca.`);
+    await notificarAdminsPrestamo("LOAN_REQUEST", "Nueva solicitud de préstamo", `Un lector solicitó «${solicitud.bookCopy.book.titulo}».`, solicitud);
 
     return res.status(201).json({
       mensaje:
@@ -305,6 +339,7 @@ router.patch(
         },
       );
 
+      await notificarPrestamo(prestamo, "LOAN_APPROVED", "Préstamo aprobado", `Tu solicitud para «${prestamo.bookCopy.book.titulo}» fue aprobada.`);
       return res.status(200).json({
         mensaje: "Solicitud de préstamo aprobada correctamente.",
         prestamo,
@@ -450,6 +485,7 @@ router.patch(
         },
       );
 
+      await notificarPrestamo(prestamo, "LOAN_DELIVERED", "Préstamo entregado", `Se registró la entrega de «${prestamo.bookCopy.book.titulo}». Tenés ${DIAS_PRESTAMO} días para devolverlo.`);
       return res.status(200).json({
         mensaje: "Entrega del préstamo registrada correctamente.",
         diasPrestamo: DIAS_PRESTAMO,
@@ -590,6 +626,7 @@ router.patch(
         },
       );
 
+      await notificarPrestamo(prestamo, "LOAN_RETURNED", "Devolución registrada", `Se registró la devolución de «${prestamo.bookCopy.book.titulo}». ¡Gracias!`);
       return res.status(200).json({
         mensaje: "Devolución registrada correctamente.",
         prestamo,
@@ -703,6 +740,7 @@ router.patch(
         },
       );
 
+      await notificarPrestamo(prestamo, "LOAN_REJECTED", "Solicitud rechazada", `Tu solicitud para «${prestamo.bookCopy.book.titulo}» fue rechazada.`);
       return res.status(200).json({
         mensaje: "Solicitud de préstamo rechazada correctamente.",
         prestamo,
@@ -806,6 +844,8 @@ router.patch(
         },
       );
 
+      await notificarAdminsPrestamo("LOAN_CANCELLED", "Préstamo cancelado", `Se canceló la solicitud de «${prestamo.bookCopy.book.titulo}».`, prestamo);
+      await notificarPrestamo(prestamo, "LOAN_CANCELLED", "Préstamo cancelado", `Cancelaste tu solicitud para «${prestamo.bookCopy.book.titulo}».`);
       return res.status(200).json({
         mensaje: "Préstamo cancelado correctamente.",
         prestamo,
