@@ -12,6 +12,7 @@ const actualizarPrestamosVencidos = require("./src/services/actualizarPrestamosV
 const favoritosRouter = require("./routers/favoritos");
 const resenasRouter = require("./routers/resenas");
 const estadisticasRouter = require("./routers/estadisticas");
+const notificacionesRouter = require("./routers/notificaciones");
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -30,6 +31,7 @@ app.use("/api/prestamos", prestamosRouter);
 app.use("/api/favoritos", favoritosRouter);
 app.use("/api/resenas", resenasRouter);
 app.use("/api/estadisticas", estadisticasRouter);
+app.use("/api/notificaciones", notificacionesRouter);
 
 // Páginas públicas permitidas.
 const FRONTEND_PAGES = [
