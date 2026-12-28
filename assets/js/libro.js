@@ -203,27 +203,29 @@ function renderizarDetalleLibro(libro, usuario) {
   const autor = crearElemento("p", "detalle-autor", libro.autor);
 
   // Datos bibliográficos
-  const datos = crearElemento("div", "detalle-datos");
+  const datos = crearElemento("section", "detalle-datos");
+  datos.setAttribute("aria-label", "Ficha técnica del libro");
+  datos.appendChild(crearElemento("h2", "detalle-datos-titulo", "Ficha técnica"));
 
-  const anio = crearElemento("p");
+  const anio = crearElemento("p", "detalle-dato");
   anio.append(
     crearElemento("strong", null, "Año de publicación: "),
     document.createTextNode(libro.anio ?? "No disponible"),
   );
 
-  const editorial = crearElemento("p");
+  const editorial = crearElemento("p", "detalle-dato");
   editorial.append(
     crearElemento("strong", null, "Editorial: "),
     document.createTextNode(libro.editorial ?? "No disponible"),
   );
 
-  const isbn = crearElemento("p");
+  const isbn = crearElemento("p", "detalle-dato");
   isbn.append(
     crearElemento("strong", null, "ISBN: "),
     document.createTextNode(libro.isbn ?? "No disponible"),
   );
 
-  const estado = crearElemento("p");
+  const estado = crearElemento("p", "detalle-dato");
   const etiquetaEstado = crearElemento("strong", null, "Estado: ");
 
   const valorEstado = crearElemento(
