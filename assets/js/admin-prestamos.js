@@ -17,6 +17,8 @@ const ETIQUETAS_ESTADO_ADMIN = {
 };
 
 let prestamosAdmin = [];
+let paginaAdmin = 1;
+const PRESTAMOS_POR_PAGINA = 6;
 
 function crearElementoAdmin(etiqueta, clase, texto) {
   const elemento = document.createElement(etiqueta);
@@ -147,6 +149,8 @@ function renderizarPrestamosAdmin() {
   const filtrados = prestamosAdmin.filter(
     (prestamo) => !estadoSeleccionado || prestamo.estado === estadoSeleccionado,
   );
+  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / PRESTAMOS_POR_PAGINA));
+  paginaAdmin = Math.min(Math.max(1, paginaAdmin), totalPaginas);
 
   if (filtrados.length === 0) {
     contenedorAdminPrestamos.replaceChildren(
@@ -160,10 +164,42 @@ function renderizarPrestamosAdmin() {
   }
 
   const fragmento = document.createDocumentFragment();
-
-  filtrados.forEach((prestamo) => {
+  const inicio = (paginaAdmin - 1) * PRESTAMOS_POR_PAGINA;
+  filtrados.slice(inicio, inicio + PRESTAMOS_POR_PAGINA).forEach((prestamo) => {
     fragmento.appendChild(crearTarjetaPrestamoAdmin(prestamo));
   });
+
+  if (totalPaginas > 1) {
+    const paginacion = crearElementoAdmin("nav", "admin-paginacion");
+    paginacion.setAttribute("aria-label", "Paginación de préstamos");
+
+    const anterior = crearElementoAdmin("button", "admin-paginacion-flecha", "‹");
+    anterior.type = "button";
+    anterior.disabled = paginaAdmin === 1;
+    anterior.setAttribute("aria-label", "Ver préstamos anteriores");
+    anterior.addEventListener("click", () => {
+      paginaAdmin -= 1;
+      renderizarPrestamosAdmin();
+    });
+
+    const indicador = crearElementoAdmin(
+      "span",
+      "admin-paginacion-indicador",
+      `Página ${paginaAdmin} de ${totalPaginas} · ${filtrados.length} préstamos`,
+    );
+
+    const siguiente = crearElementoAdmin("button", "admin-paginacion-flecha", "›");
+    siguiente.type = "button";
+    siguiente.disabled = paginaAdmin === totalPaginas;
+    siguiente.setAttribute("aria-label", "Ver siguientes préstamos");
+    siguiente.addEventListener("click", () => {
+      paginaAdmin += 1;
+      renderizarPrestamosAdmin();
+    });
+
+    paginacion.append(anterior, indicador, siguiente);
+    fragmento.appendChild(paginacion);
+  }
 
   contenedorAdminPrestamos.replaceChildren(fragmento);
 }
@@ -284,7 +320,10 @@ async function ejecutarAccionAdmin(prestamoId, accion, boton) {
   }
 }
 
-filtroEstadoPrestamo.addEventListener("change", renderizarPrestamosAdmin);
+filtroEstadoPrestamo.addEventListener("change", () => {
+  paginaAdmin = 1;
+  renderizarPrestamosAdmin();
+});
 document
   .getElementById("actualizar-prestamos")
   .addEventListener("click", cargarPrestamosAdmin);
