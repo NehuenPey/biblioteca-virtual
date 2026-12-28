@@ -2,6 +2,7 @@ const express = require("express");
 const prisma = require("../src/config/database");
 const verificarToken = require("../middlewares/verificarToken");
 const verificarRol = require("../middlewares/verificarRol");
+const { notificarAdministradores } = require("../src/services/notificaciones");
 
 const router = express.Router();
 
@@ -128,6 +129,18 @@ router.post("/:bookId", verificarToken, verificarRol("READER"), async (req, res)
       },
       include: incluirUsuario,
     });
+
+    try {
+      await notificarAdministradores({
+        type: "NEW_REVIEW",
+        titulo: "Nueva reseña publicada",
+        mensaje: `${resena.user.nombre} ${resena.user.apellido} publicó una reseña para un libro.`,
+        entidadTipo: "REVIEW",
+        entidadId: resena.id,
+      });
+    } catch (error) {
+      console.error("No se pudo notificar la nueva reseña:", error);
+    }
 
     return res.status(201).json({
       mensaje: "Tu reseña se publicó correctamente.",
