@@ -969,6 +969,9 @@ async function renderizarSeccionResenas(libro, usuario) {
   };
 
   await recargar();
+  if (window.location.hash === "#resenas") {
+    window.setTimeout(() => seccion.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+  }
 }
 
 function crearFormularioResena(libro, recargar) {
