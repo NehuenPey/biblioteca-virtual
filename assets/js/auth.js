@@ -304,6 +304,237 @@ async function actualizarContadorPrestamos(usuario) {
   }
 }
 
+
+function crearCentroNotificaciones(usuario) {
+  const token = obtenerToken();
+  if (!token || !usuario) return null;
+
+  const contenedor = document.createElement("div");
+  contenedor.className = "notificaciones-contenedor";
+
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "notificaciones-campana";
+  boton.setAttribute("aria-label", "Abrir notificaciones");
+  boton.setAttribute("aria-expanded", "false");
+  boton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path><path d="M10 21h4"></path></svg><span class="notificaciones-contador" hidden></span>';
+
+  const panel = document.createElement("section");
+  panel.className = "notificaciones-panel";
+  panel.hidden = true;
+  panel.setAttribute("aria-label", "Centro de notificaciones");
+
+  const encabezado = document.createElement("div");
+  encabezado.className = "notificaciones-encabezado";
+  const titulo = document.createElement("strong");
+  titulo.textContent = "Notificaciones";
+  const marcarTodas = document.createElement("button");
+  marcarTodas.type = "button";
+  marcarTodas.className = "notificaciones-marcar-todas";
+  marcarTodas.textContent = "Marcar todas como leídas";
+  encabezado.append(titulo, marcarTodas);
+
+  const lista = document.createElement("div");
+  lista.className = "notificaciones-lista";
+  lista.setAttribute("aria-live", "polite");
+  panel.append(encabezado, lista);
+  contenedor.append(boton, panel);
+
+  let pagina = 1;
+  let totalPaginas = 1;
+  let cargando = false;
+  let noLeidas = 0;
+
+  function actualizarContador(cantidad) {
+    noLeidas = Number(cantidad) || 0;
+    const badge = boton.querySelector(".notificaciones-contador");
+    badge.hidden = noLeidas <= 0;
+    badge.textContent = noLeidas > 99 ? "99+" : String(noLeidas);
+    boton.setAttribute("aria-label", noLeidas
+      ? `Notificaciones, ${noLeidas} sin leer`
+      : "Notificaciones");
+  }
+
+  function fechaNotificacion(valor) {
+    if (!valor) return "";
+    const fecha = new Date(valor);
+    if (Number.isNaN(fecha.getTime())) return "";
+    return new Intl.DateTimeFormat("es-AR", {
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(fecha);
+  }
+
+  function crearElementoNotificacion(notificacion) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "notificaciones-item";
+    if (!notificacion.readAt) item.classList.add("no-leida");
+
+    const contenido = document.createElement("span");
+    contenido.className = "notificaciones-item-contenido";
+    const tituloItem = document.createElement("strong");
+    tituloItem.textContent = notificacion.titulo || "Notificación";
+    const mensaje = document.createElement("span");
+    mensaje.textContent = notificacion.mensaje || "";
+    const fecha = document.createElement("small");
+    fecha.textContent = fechaNotificacion(notificacion.createdAt);
+    contenido.append(tituloItem, mensaje, fecha);
+    item.appendChild(contenido);
+
+    if (!notificacion.readAt) {
+      const punto = document.createElement("span");
+      punto.className = "notificaciones-punto";
+      punto.setAttribute("aria-label", "No leída");
+      item.appendChild(punto);
+    }
+
+    item.addEventListener("click", async () => {
+      if (notificacion.readAt) return;
+      item.disabled = true;
+      try {
+        const respuesta = await fetch(`/api/notificaciones/${encodeURIComponent(notificacion.id)}/leer`, {
+          method: "PATCH",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const datos = await respuesta.json();
+        if (!respuesta.ok) throw new Error(datos.error || "No se pudo marcar como leída.");
+        notificacion.readAt = datos.notificacion?.readAt || new Date().toISOString();
+        item.classList.remove("no-leida");
+        item.querySelector(".notificaciones-punto")?.remove();
+        actualizarContador(Math.max(0, noLeidas - 1));
+      } catch (error) {
+        console.error("No se pudo marcar la notificación como leída:", error);
+        mostrarNotificacionGlobal(error.message, "error");
+      } finally {
+        item.disabled = false;
+      }
+    });
+    return item;
+  }
+
+  async function cargarNotificaciones() {
+    if (cargando) return;
+    cargando = true;
+    lista.replaceChildren();
+    const cargandoTexto = document.createElement("p");
+    cargandoTexto.className = "notificaciones-estado";
+    cargandoTexto.textContent = "Cargando notificaciones…";
+    lista.appendChild(cargandoTexto);
+
+    try {
+      const respuesta = await fetch(`/api/notificaciones?pagina=${pagina}&limite=10`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const datos = await respuesta.json();
+      if (!respuesta.ok) throw new Error(datos.error || "No se pudieron cargar las notificaciones.");
+
+      lista.replaceChildren();
+      actualizarContador(datos.noLeidas);
+      totalPaginas = datos.paginacion?.totalPaginas || 1;
+
+      if (!Array.isArray(datos.notificaciones) || datos.notificaciones.length === 0) {
+        const vacio = document.createElement("p");
+        vacio.className = "notificaciones-estado";
+        vacio.textContent = "No tenés notificaciones por ahora.";
+        lista.appendChild(vacio);
+      } else {
+        datos.notificaciones.forEach((notificacion) => {
+          lista.appendChild(crearElementoNotificacion(notificacion));
+        });
+      }
+
+      if (totalPaginas > 1) {
+        const paginacion = document.createElement("div");
+        paginacion.className = "notificaciones-paginacion";
+        const anterior = document.createElement("button");
+        anterior.type = "button";
+        anterior.textContent = "Anterior";
+        anterior.disabled = pagina <= 1;
+        anterior.addEventListener("click", () => { pagina -= 1; cargarNotificaciones(); });
+        const siguiente = document.createElement("button");
+        siguiente.type = "button";
+        siguiente.textContent = "Siguiente";
+        siguiente.disabled = pagina >= totalPaginas;
+        siguiente.addEventListener("click", () => { pagina += 1; cargarNotificaciones(); });
+        const indicador = document.createElement("span");
+        indicador.textContent = `${pagina} / ${totalPaginas}`;
+        paginacion.append(anterior, indicador, siguiente);
+        lista.appendChild(paginacion);
+      }
+    } catch (error) {
+      lista.replaceChildren();
+      const estado = document.createElement("p");
+      estado.className = "notificaciones-estado notificaciones-error";
+      estado.textContent = error.message;
+      lista.appendChild(estado);
+      console.error("Error al cargar notificaciones:", error);
+    } finally {
+      cargando = false;
+    }
+  }
+
+  marcarTodas.addEventListener("click", async () => {
+    if (noLeidas === 0) return;
+    marcarTodas.disabled = true;
+    try {
+      const respuesta = await fetch("/api/notificaciones/leer-todas", {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const datos = await respuesta.json();
+      if (!respuesta.ok) throw new Error(datos.error || "No se pudieron marcar las notificaciones.");
+      await cargarNotificaciones();
+      mostrarNotificacionGlobal(datos.mensaje || "Notificaciones actualizadas.");
+    } catch (error) {
+      mostrarNotificacionGlobal(error.message, "error");
+    } finally {
+      marcarTodas.disabled = false;
+    }
+  });
+
+  boton.addEventListener("click", async () => {
+    const abierto = boton.getAttribute("aria-expanded") === "true";
+    boton.setAttribute("aria-expanded", String(!abierto));
+    panel.hidden = abierto;
+    if (!abierto) {
+      pagina = 1;
+      await cargarNotificaciones();
+    }
+  });
+
+  document.addEventListener("click", (evento) => {
+    if (!contenedor.contains(evento.target)) {
+      boton.setAttribute("aria-expanded", "false");
+      panel.hidden = true;
+    }
+  });
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && !panel.hidden) {
+      boton.setAttribute("aria-expanded", "false");
+      panel.hidden = true;
+      boton.focus();
+    }
+  });
+
+  async function actualizarSoloContador() {
+    try {
+      const respuesta = await fetch("/api/notificaciones/no-leidas", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!respuesta.ok) return;
+      const datos = await respuesta.json();
+      actualizarContador(datos.noLeidas);
+    } catch (error) {
+      console.error("No se pudo actualizar el contador de notificaciones:", error);
+    }
+  }
+
+  actualizarSoloContador();
+  window.setInterval(actualizarSoloContador, 60000);
+  return contenedor;
+}
+
 async function actualizarNavegacionAuth() {
   const usuario = await obtenerPerfil();
   const contenedor = document.getElementById("auth-nav");
@@ -313,6 +544,10 @@ async function actualizarNavegacionAuth() {
   contenedor.replaceChildren();
 
   if (usuario) {
+    const centroNotificaciones = crearCentroNotificaciones(usuario);
+    if (centroNotificaciones && contenedor.parentElement) {
+      contenedor.parentElement.insertBefore(centroNotificaciones, contenedor);
+    }
     const desplegable = document.createElement("div");
     desplegable.className = "auth-dropdown";
 
