@@ -2,6 +2,7 @@ require("dotenv").config();
 
 const express = require("express");
 const path = require("path");
+const prisma = require("./src/config/database");
 
 const logger = require("./middlewares/logger");
 const librosRouter = require("./routers/libros");
@@ -59,6 +60,17 @@ app.get("/:page", (req, res, next) => {
   res.sendFile(path.join(__dirname, "..", req.params.page));
 });
 
+// Comprobación de disponibilidad del servidor y la base de datos.
+app.get("/api/health", async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return res.status(200).json({ status: "ok", database: "connected" });
+  } catch (error) {
+    console.error("Health check: base de datos no disponible:", error);
+    return res.status(503).json({ status: "degraded", database: "disconnected" });
+  }
+});
+
 // Ruta no encontrada.
 app.use((req, res) => {
   res.status(404).json({
@@ -87,7 +99,12 @@ app.use((err, req, res, next) => {
 
 const INTERVALO_ACTUALIZACION_PRESTAMOS = 15 * 60 * 1000;
 
+let actualizacionPrestamosEnCurso = false;
+
 async function ejecutarActualizacionPrestamosVencidos() {
+  if (actualizacionPrestamosEnCurso) return;
+  actualizacionPrestamosEnCurso = true;
+
   try {
     const resultado = await actualizarPrestamosVencidos();
 
@@ -96,11 +113,13 @@ async function ejecutarActualizacionPrestamosVencidos() {
     }
   } catch (error) {
     console.error("No se pudieron actualizar los préstamos vencidos:", error);
+  } finally {
+    actualizacionPrestamosEnCurso = false;
   }
 }
 
 app.listen(PORT, () => {
-  console.log(`Servidor Papiro ejecutándose en http://localhost:${PORT}`);
+  console.log(`Servidor Papiro escuchando en el puerto ${PORT}`);
 
   ejecutarActualizacionPrestamosVencidos();
 
