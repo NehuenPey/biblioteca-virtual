@@ -2,7 +2,6 @@ const express = require("express");
 const prisma = require("../src/config/database");
 const verificarToken = require("../middlewares/verificarToken");
 const verificarRol = require("../middlewares/verificarRol");
-const actualizarPrestamosVencidos = require("../src/services/actualizarPrestamosVencidos");
 
 const router = express.Router();
 
@@ -11,7 +10,6 @@ router.use(verificarToken, verificarRol("ADMIN"));
 // GET /api/estadisticas — resumen operativo exclusivo para administradores.
 router.get("/", async (req, res) => {
   try {
-    await actualizarPrestamosVencidos();
     const ahora = new Date();
     const paginaResenas = Math.max(1, Number.parseInt(req.query.paginaResenas, 10) || 1);
     const resenasPorPagina = 5;
