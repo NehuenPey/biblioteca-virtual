@@ -1,30 +1,47 @@
 const prisma = require("../config/database");
 
-// Crea una notificación para un usuario. La validación de destinatario y
-// contenido queda centralizada para reutilizar el servicio desde otros módulos.
-async function crearNotificacion({
-  userId,
-  type = "SYSTEM",
-  titulo,
-  mensaje,
-  entidadTipo = null,
-  entidadId = null,
-}) {
-  if (!userId || typeof titulo !== "string" || !titulo.trim() ||
-      typeof mensaje !== "string" || !mensaje.trim()) {
+// Crea una notificación. Se puede inyectar un cliente transaccional de Prisma
+// para mantener el cambio de estado y su aviso dentro de una misma transacción.
+async function crearNotificacion(
+  {
+    userId,
+    type = "SYSTEM",
+    titulo,
+    mensaje,
+    entidadTipo = null,
+    entidadId = null,
+    dedupeKey = null,
+  },
+  client = prisma,
+) {
+  if (
+    !userId ||
+    typeof titulo !== "string" ||
+    !titulo.trim() ||
+    typeof mensaje !== "string" ||
+    !mensaje.trim()
+  ) {
     throw new Error("DATOS_NOTIFICACION_INVALIDOS");
   }
 
-  return prisma.notification.create({
-    data: {
-      userId,
-      type,
-      titulo: titulo.trim(),
-      mensaje: mensaje.trim(),
-      entidadTipo,
-      entidadId,
-    },
-  });
+  try {
+    return await client.notification.create({
+      data: {
+        userId,
+        type,
+        titulo: titulo.trim(),
+        mensaje: mensaje.trim(),
+        entidadTipo,
+        entidadId,
+        dedupeKey,
+      },
+    });
+  } catch (error) {
+    // Una clave única convierte los reintentos y ejecuciones concurrentes
+    // en operaciones idempotentes sin ocultar otros errores de persistencia.
+    if (dedupeKey && error.code === "P2002") return null;
+    throw error;
+  }
 }
 
 // Envía una misma notificación a todas las cuentas ADMIN activas.
@@ -35,8 +52,12 @@ async function notificarAdministradores({
   entidadTipo = null,
   entidadId = null,
 }) {
-  if (typeof titulo !== "string" || !titulo.trim() ||
-      typeof mensaje !== "string" || !mensaje.trim()) {
+  if (
+    typeof titulo !== "string" ||
+    !titulo.trim() ||
+    typeof mensaje !== "string" ||
+    !mensaje.trim()
+  ) {
     throw new Error("DATOS_NOTIFICACION_INVALIDOS");
   }
 
