@@ -152,6 +152,7 @@ model Notification {
   mensaje     String
   entidadTipo String?
   entidadId   String?
+  dedupeKey   String?          @unique
   readAt      DateTime?
   createdAt   DateTime         @default(now())
 
