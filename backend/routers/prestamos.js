@@ -3,7 +3,6 @@ const prisma = require("../src/config/database");
 
 const verificarToken = require("../middlewares/verificarToken");
 const verificarRol = require("../middlewares/verificarRol");
-const actualizarPrestamosVencidos = require("../src/services/actualizarPrestamosVencidos");
 const { crearNotificacion, notificarAdministradores } = require("../src/services/notificaciones");
 
 async function notificarPrestamo(prestamo, type, titulo, mensaje) {
@@ -175,7 +174,6 @@ router.get(
   verificarRol("READER"),
   async (req, res) => {
     try {
-      await actualizarPrestamosVencidos();
       const prestamos = await prisma.loan.findMany({
         where: {
           userId: req.usuario.id,
@@ -220,7 +218,6 @@ router.get(
 // Consulta todos los préstamos de la biblioteca (ADMIN).
 router.get("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
   try {
-    await actualizarPrestamosVencidos();
     const prestamos = await prisma.loan.findMany({
       include: {
         user: {
