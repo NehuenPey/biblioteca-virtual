@@ -215,10 +215,50 @@ router.get(
 );
 
 // GET /api/prestamos
-// Consulta todos los préstamos de la biblioteca (ADMIN).
+// Consulta préstamos ADMIN con paginación y filtro aplicados en PostgreSQL.
 router.get("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
   try {
+    const paginaSolicitada = req.query.page === undefined ? 1 : Number(req.query.page);
+    const limite = req.query.limit === undefined ? 6 : Number(req.query.limit);
+    const estado = req.query.estado;
+
+    if (
+      !Number.isInteger(paginaSolicitada) ||
+      paginaSolicitada < 1 ||
+      !Number.isInteger(limite) ||
+      limite < 1 ||
+      limite > 50
+    ) {
+      return res.status(400).json({
+        error: "Los parámetros de paginación no son válidos. Usá page >= 1 y limit entre 1 y 50.",
+      });
+    }
+
+    const estadosPermitidos = [
+      "PENDING",
+      "APPROVED",
+      "ACTIVE",
+      "OVERDUE",
+      "RETURNED",
+      "REJECTED",
+      "CANCELLED",
+    ];
+
+    if (estado !== undefined && !estadosPermitidos.includes(estado)) {
+      return res.status(400).json({
+        error: "El filtro de estado no es válido.",
+      });
+    }
+
+    const where = estado ? { estado } : {};
+    const total = await prisma.loan.count({ where });
+    const totalPages = Math.max(1, Math.ceil(total / limite));
+    const page = Math.min(paginaSolicitada, totalPages);
+
     const prestamos = await prisma.loan.findMany({
+      where,
+      skip: (page - 1) * limite,
+      take: limite,
       include: {
         user: {
           select: {
@@ -243,13 +283,17 @@ router.get("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
           },
         },
       },
-      orderBy: {
-        fechaSolicitud: "desc",
-      },
+      orderBy: [
+        { fechaSolicitud: "desc" },
+        { id: "desc" },
+      ],
     });
 
     return res.status(200).json({
-      total: prestamos.length,
+      total,
+      page,
+      limit: limite,
+      totalPages,
       prestamos,
     });
   } catch (error) {
