@@ -51,6 +51,16 @@ El sitio queda disponible en `http://localhost:4000` (o en el puerto definido po
 | `npm run db:deploy` | Aplica migraciones existentes en producción |
 | `npm run db:studio` | Abre Prisma Studio |
 | `npm run db:seed` | Ejecuta el seed configurado |
+| `npm run check:syntax` | Comprueba la sintaxis de los archivos JavaScript |
+| `npm test` | Ejecuta pruebas unitarias integradas de Node.js |
+
+## Seguridad HTTP y autenticación
+
+- Se aplican cabeceras defensivas HTTP básicas (anti-sniffing, anti-frame, política de referencia y permisos del navegador). Es una protección base, no una implementación completa de Helmet ni una Content Security Policy.
+- El cuerpo JSON está limitado a 100 KB.
+- El endpoint de login admite hasta 10 intentos por IP cada 15 minutos y responde HTTP 429 al superar el límite.
+- El limitador es local al proceso. Si se despliegan varias instancias, se debe reemplazar por un limitador compartido (por ejemplo, Redis).
+- En producción se confía en un proxy inverso. La configuración actual asume un único proxy delante de Express; revisar ese valor si el proveedor utiliza otra topología.
 
 ## Despliegue
 
@@ -59,6 +69,7 @@ Configurar las variables de entorno en el proveedor:
 - `DATABASE_URL`: conexión PostgreSQL de producción.
 - `JWT_SECRET`: secreto aleatorio, privado y robusto (mínimo 32 caracteres).
 - `PORT`: normalmente lo asigna automáticamente el proveedor.
+- `NODE_ENV=production`: activa la configuración de proxy para obtener la IP del cliente detrás del proxy.
 
 Antes de iniciar la aplicación por primera vez, ejecutar:
 
