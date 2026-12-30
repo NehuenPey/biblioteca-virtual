@@ -19,6 +19,8 @@ const notificacionesRouter = require("./routers/notificaciones");
 const app = express();
 const PORT = process.env.PORT || 4000;
 
+app.disable("x-powered-by");
+
 // Render y otros proveedores habituales colocan un proxy delante de Node.
 app.set("trust proxy", process.env.NODE_ENV === "production" ? 1 : false);
 
