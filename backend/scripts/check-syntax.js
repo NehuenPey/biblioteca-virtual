@@ -5,12 +5,7 @@ const vm = require("node:vm");
 const backendRoot = path.resolve(__dirname, "..");
 const projectRoot = path.resolve(backendRoot, "..");
 const roots = [
-  path.join(backendRoot, "server.js"),
-  path.join(backendRoot, "routers"),
-  path.join(backendRoot, "middlewares"),
-  path.join(backendRoot, "src"),
-  path.join(backendRoot, "scripts"),
-  path.join(backendRoot, "test"),
+  backendRoot,
   path.join(projectRoot, "assets", "js"),
 ];
 
