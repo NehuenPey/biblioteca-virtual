@@ -10,6 +10,7 @@ const roots = [
   path.join(backendRoot, "middlewares"),
   path.join(backendRoot, "src"),
   path.join(backendRoot, "scripts"),
+  path.join(backendRoot, "test"),
   path.join(projectRoot, "assets", "js"),
 ];
 
