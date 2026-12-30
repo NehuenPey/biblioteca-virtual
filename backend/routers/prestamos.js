@@ -3,6 +3,7 @@ const prisma = require("../src/config/database");
 
 const verificarToken = require("../middlewares/verificarToken");
 const verificarRol = require("../middlewares/verificarRol");
+const { obtenerParametrosPaginacion } = require("../src/utils/paginacionPrestamos");
 const { crearNotificacion, notificarAdministradores } = require("../src/services/notificaciones");
 
 async function notificarPrestamo(prestamo, type, titulo, mensaje) {
@@ -218,39 +219,12 @@ router.get(
 // Consulta préstamos ADMIN con paginación y filtro aplicados en PostgreSQL.
 router.get("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
   try {
-    const paginaSolicitada = req.query.page === undefined ? 1 : Number(req.query.page);
-    const limite = req.query.limit === undefined ? 6 : Number(req.query.limit);
-    const estado = req.query.estado;
-
-    if (
-      !Number.isInteger(paginaSolicitada) ||
-      paginaSolicitada < 1 ||
-      !Number.isInteger(limite) ||
-      limite < 1 ||
-      limite > 50
-    ) {
-      return res.status(400).json({
-        error: "Los parámetros de paginación no son válidos. Usá page >= 1 y limit entre 1 y 50.",
-      });
+    const parametros = obtenerParametrosPaginacion(req.query);
+    if (parametros.error) {
+      return res.status(400).json({ error: parametros.error });
     }
 
-    const estadosPermitidos = [
-      "PENDING",
-      "APPROVED",
-      "ACTIVE",
-      "OVERDUE",
-      "RETURNED",
-      "REJECTED",
-      "CANCELLED",
-    ];
-
-    if (estado !== undefined && !estadosPermitidos.includes(estado)) {
-      return res.status(400).json({
-        error: "El filtro de estado no es válido.",
-      });
-    }
-
-    const where = estado ? { estado } : {};
+    const { page: paginaSolicitada, limit: limite, where } = parametros;
     const total = await prisma.loan.count({ where });
     const totalPages = Math.max(1, Math.ceil(total / limite));
     const page = Math.min(paginaSolicitada, totalPages);
