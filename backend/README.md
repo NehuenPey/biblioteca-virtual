@@ -49,10 +49,15 @@ El sitio queda disponible en `http://localhost:4000` (o en el puerto definido po
 | `npm run db:generate` | Genera Prisma Client |
 | `npm run db:migrate` | Crea/aplica migraciones en desarrollo |
 | `npm run db:deploy` | Aplica migraciones existentes en producción |
+| `npm run db:validate` | Valida el schema de Prisma |
 | `npm run db:studio` | Abre Prisma Studio |
 | `npm run db:seed` | Ejecuta el seed configurado |
 | `npm run check:syntax` | Comprueba la sintaxis de los archivos JavaScript |
 | `npm test` | Ejecuta pruebas unitarias integradas de Node.js |
+
+## Configuración de Prisma
+
+La configuración de Prisma CLI está centralizada en `prisma.config.ts`. El archivo carga las variables de `.env`, define el schema, las migraciones y el comando de seed. Esto evita depender de la propiedad obsoleta `package.json#prisma`.
 
 ## Seguridad HTTP y autenticación
 
