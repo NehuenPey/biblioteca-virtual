@@ -14,9 +14,6 @@
     "check:syntax": "node scripts/check-syntax.js",
     "test": "node --test"
   },
-  "prisma": {
-    "seed": "node prisma/seed.js"
-  },
   "keywords": [],
   "author": "",
   "license": "ISC",
