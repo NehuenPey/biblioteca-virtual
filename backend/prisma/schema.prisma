@@ -111,6 +111,8 @@ model Loan {
 
   @@index([userId, estado])
   @@index([bookCopyId, estado])
+  @@index([fechaSolicitud])
+  @@index([estado, fechaSolicitud])
 }
 
 model Favorite {
