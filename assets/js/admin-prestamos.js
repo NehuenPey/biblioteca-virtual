@@ -18,6 +18,9 @@ const ETIQUETAS_ESTADO_ADMIN = {
 
 let prestamosAdmin = [];
 let paginaAdmin = 1;
+let totalPrestamosAdmin = 0;
+let totalPaginasAdmin = 1;
+let solicitudCargaAdmin = 0;
 const PRESTAMOS_POR_PAGINA = 6;
 
 function crearElementoAdmin(etiqueta, clase, texto) {
@@ -145,14 +148,7 @@ function crearTarjetaPrestamoAdmin(prestamo) {
 }
 
 function renderizarPrestamosAdmin() {
-  const estadoSeleccionado = filtroEstadoPrestamo.value;
-  const filtrados = prestamosAdmin.filter(
-    (prestamo) => !estadoSeleccionado || prestamo.estado === estadoSeleccionado,
-  );
-  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / PRESTAMOS_POR_PAGINA));
-  paginaAdmin = Math.min(Math.max(1, paginaAdmin), totalPaginas);
-
-  if (filtrados.length === 0) {
+  if (prestamosAdmin.length === 0) {
     contenedorAdminPrestamos.replaceChildren(
       crearElementoAdmin(
         "p",
@@ -164,12 +160,11 @@ function renderizarPrestamosAdmin() {
   }
 
   const fragmento = document.createDocumentFragment();
-  const inicio = (paginaAdmin - 1) * PRESTAMOS_POR_PAGINA;
-  filtrados.slice(inicio, inicio + PRESTAMOS_POR_PAGINA).forEach((prestamo) => {
+  prestamosAdmin.forEach((prestamo) => {
     fragmento.appendChild(crearTarjetaPrestamoAdmin(prestamo));
   });
 
-  if (totalPaginas > 1) {
+  if (totalPaginasAdmin > 1) {
     const paginacion = crearElementoAdmin("nav", "admin-paginacion");
     paginacion.setAttribute("aria-label", "Paginación de préstamos");
 
@@ -179,22 +174,22 @@ function renderizarPrestamosAdmin() {
     anterior.setAttribute("aria-label", "Ver préstamos anteriores");
     anterior.addEventListener("click", () => {
       paginaAdmin -= 1;
-      renderizarPrestamosAdmin();
+      cargarPrestamosAdmin();
     });
 
     const indicador = crearElementoAdmin(
       "span",
       "admin-paginacion-indicador",
-      `Página ${paginaAdmin} de ${totalPaginas} · ${filtrados.length} préstamos`,
+      `Página ${paginaAdmin} de ${totalPaginasAdmin} · ${totalPrestamosAdmin} préstamos`,
     );
 
     const siguiente = crearElementoAdmin("button", "admin-paginacion-flecha", "›");
     siguiente.type = "button";
-    siguiente.disabled = paginaAdmin === totalPaginas;
+    siguiente.disabled = paginaAdmin === totalPaginasAdmin;
     siguiente.setAttribute("aria-label", "Ver siguientes préstamos");
     siguiente.addEventListener("click", () => {
       paginaAdmin += 1;
-      renderizarPrestamosAdmin();
+      cargarPrestamosAdmin();
     });
 
     paginacion.append(anterior, indicador, siguiente);
@@ -205,6 +200,7 @@ function renderizarPrestamosAdmin() {
 }
 
 async function cargarPrestamosAdmin(mensajeFinal = "") {
+  const idSolicitud = ++solicitudCargaAdmin;
   const token = obtenerToken();
 
   if (!token) {
@@ -217,13 +213,22 @@ async function cargarPrestamosAdmin(mensajeFinal = "") {
   );
 
   try {
-    const respuesta = await fetch("/api/prestamos", {
+    const parametros = new URLSearchParams({
+      page: String(paginaAdmin),
+      limit: String(PRESTAMOS_POR_PAGINA),
+    });
+    if (filtroEstadoPrestamo.value) {
+      parametros.set("estado", filtroEstadoPrestamo.value);
+    }
+
+    const respuesta = await fetch(`/api/prestamos?${parametros.toString()}`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
     });
 
     const datos = await respuesta.json();
+    if (idSolicitud !== solicitudCargaAdmin) return;
 
     if (respuesta.status === 401) {
       cerrarSesion();
@@ -249,9 +254,16 @@ async function cargarPrestamosAdmin(mensajeFinal = "") {
     }
 
     prestamosAdmin = datos.prestamos;
+    totalPrestamosAdmin = datos.total;
+    totalPaginasAdmin = datos.totalPages || 1;
+    paginaAdmin = datos.page || paginaAdmin;
     renderizarPrestamosAdmin();
-    mostrarMensajeAdmin(mensajeFinal || `Se encontraron ${datos.total} préstamos.`, mensajeFinal ? "exito" : "");
+    mostrarMensajeAdmin(
+      mensajeFinal || `Se encontraron ${totalPrestamosAdmin} préstamos.`,
+      mensajeFinal ? "exito" : "",
+    );
   } catch (error) {
+    if (idSolicitud !== solicitudCargaAdmin) return;
     console.error("Error al cargar préstamos administrativos:", error);
     mostrarMensajeAdmin(
       error.message || "No se pudieron cargar los préstamos.",
@@ -322,11 +334,11 @@ async function ejecutarAccionAdmin(prestamoId, accion, boton) {
 
 filtroEstadoPrestamo.addEventListener("change", () => {
   paginaAdmin = 1;
-  renderizarPrestamosAdmin();
+  cargarPrestamosAdmin();
 });
 document
   .getElementById("actualizar-prestamos")
-  .addEventListener("click", cargarPrestamosAdmin);
+  .addEventListener("click", () => cargarPrestamosAdmin());
 
 async function iniciarPanelAdmin() {
   const usuario = await obtenerPerfil();
