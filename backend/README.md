@@ -54,6 +54,11 @@ El sitio queda disponible en `http://localhost:4000` (o en el puerto definido po
 | `npm run db:seed` | Ejecuta el seed configurado |
 | `npm run check:syntax` | Comprueba la sintaxis de los archivos JavaScript |
 | `npm test` | Ejecuta pruebas unitarias integradas de Node.js |
+| `npm run test:notifications` | Comprueba la creación de una notificación con la base de datos (requiere un ADMIN activo; revierte el registro de prueba) |
+
+## Paginación de préstamos administrativos
+
+El endpoint `GET /api/prestamos` admite `page`, `limit` (máximo 50) y `estado`. El filtrado, el conteo y la paginación se realizan en PostgreSQL; la respuesta incluye `total`, `page`, `limit`, `totalPages` y `prestamos`.
 
 ## Configuración de Prisma
 
