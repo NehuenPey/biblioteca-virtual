@@ -70,11 +70,13 @@ test("las cabeceras de seguridad se agregan antes de continuar", () => {
   const res = crearResponse();
   let continuo = false;
 
-  securityHeaders({}, res, () => { continuo = true; });
+  securityHeaders({ secure: true }, res, () => { continuo = true; });
 
   assert.equal(continuo, true);
   assert.equal(res.headers["X-Content-Type-Options"], "nosniff");
   assert.equal(res.headers["X-Frame-Options"], "DENY");
   assert.equal(res.headers["Referrer-Policy"], "strict-origin-when-cross-origin");
   assert.equal(res.headers["Permissions-Policy"], "camera=(), microphone=(), geolocation=()");
+  assert.equal(res.headers["Strict-Transport-Security"], "max-age=31536000");
+  assert.equal(res.headers["X-Permitted-Cross-Domain-Policies"], "none");
 });
