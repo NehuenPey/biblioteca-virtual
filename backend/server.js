@@ -5,6 +5,7 @@ const path = require("path");
 const prisma = require("./src/config/database");
 
 const logger = require("./middlewares/logger");
+const securityHeaders = require("./middlewares/securityHeaders");
 const librosRouter = require("./routers/libros");
 const ejemplaresRouter = require("./routers/ejemplares");
 const authRouter = require("./routers/auth");
@@ -18,8 +19,12 @@ const notificacionesRouter = require("./routers/notificaciones");
 const app = express();
 const PORT = process.env.PORT || 4000;
 
+// Render y otros proveedores habituales colocan un proxy delante de Node.
+app.set("trust proxy", process.env.NODE_ENV === "production" ? 1 : false);
+
+app.use(securityHeaders);
 app.use(logger);
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
 
 // Archivos estáticos: únicamente recursos públicos.
 app.use("/assets", express.static(path.join(__dirname, "../assets")));
@@ -87,6 +92,12 @@ app.use((err, req, res, next) => {
   if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
     return res.status(400).json({
       error: "El cuerpo de la solicitud contiene JSON inválido.",
+    });
+  }
+
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({
+      error: "El cuerpo de la solicitud supera el tamaño permitido.",
     });
   }
 
