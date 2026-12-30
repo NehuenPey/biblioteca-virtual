@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 
 const crearRateLimiter = require("../middlewares/rateLimiter");
 const securityHeaders = require("../middlewares/securityHeaders");
+const { obtenerParametrosPaginacion } = require("../src/utils/paginacionPrestamos");
 
 function crearResponse() {
   return {
@@ -79,4 +80,24 @@ test("las cabeceras de seguridad se agregan antes de continuar", () => {
   assert.equal(res.headers["Permissions-Policy"], "camera=(), microphone=(), geolocation=()");
   assert.equal(res.headers["Strict-Transport-Security"], "max-age=31536000");
   assert.equal(res.headers["X-Permitted-Cross-Domain-Policies"], "none");
+});
+
+test("la paginación acepta valores válidos y filtra por estado", () => {
+  assert.deepEqual(obtenerParametrosPaginacion({ page: "2", limit: "6", estado: "ACTIVE" }), {
+    page: 2,
+    limit: 6,
+    where: { estado: "ACTIVE" },
+  });
+  assert.deepEqual(obtenerParametrosPaginacion({}), {
+    page: 1,
+    limit: 6,
+    where: {},
+  });
+});
+
+test("la paginación rechaza parámetros inválidos", () => {
+  assert.ok(obtenerParametrosPaginacion({ page: "0" }).error);
+  assert.ok(obtenerParametrosPaginacion({ limit: "51" }).error);
+  assert.ok(obtenerParametrosPaginacion({ page: ["1"] }).error);
+  assert.ok(obtenerParametrosPaginacion({ estado: "UNKNOWN" }).error);
 });
