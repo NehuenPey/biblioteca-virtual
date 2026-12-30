@@ -12,7 +12,8 @@
     "db:seed": "prisma db seed",
     "db:deploy": "prisma migrate deploy",
     "check:syntax": "node scripts/check-syntax.js",
-    "test": "node --test"
+    "test": "node --test",
+    "db:validate": "prisma validate"
   },
   "keywords": [],
   "author": "",
