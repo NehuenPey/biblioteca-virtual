@@ -11,7 +11,8 @@
     "db:studio": "prisma studio",
     "db:seed": "prisma db seed",
     "db:deploy": "prisma migrate deploy",
-    "check:syntax": "node scripts/check-syntax.js"
+    "check:syntax": "node scripts/check-syntax.js",
+    "test": "node --test"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
