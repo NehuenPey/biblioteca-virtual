@@ -8,6 +8,15 @@ const router = express.Router();
 
 const ESTADOS_PRESTAMOS_ABIERTOS = ["PENDING", "APPROVED", "ACTIVE", "OVERDUE"];
 
+const LONGITUDES_MAXIMAS = {
+  titulo: 180,
+  autor: 160,
+  editorial: 120,
+  isbn: 32,
+  genero: 80,
+  sinopsis: 5000,
+};
+
 
 // Convierte un registro de PostgreSQL al formato que espera el frontend.
 function formatearLibro(libro) {
@@ -130,6 +139,13 @@ router.post("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
     return res.status(400).json({
       error: "Título, autor y género son obligatorios.",
     });
+  }
+
+  for (const [campo, valor] of Object.entries({ titulo, autor, editorial, isbn, genero, sinopsis })) {
+    const maximo = LONGITUDES_MAXIMAS[campo];
+    if (typeof valor === "string" && valor.trim().length > maximo) {
+      return res.status(400).json({ error: `El campo ${campo} no puede superar los ${maximo} caracteres.` });
+    }
   }
 
   // Validar campos opcionales de texto.
@@ -281,6 +297,13 @@ router.put("/:id", verificarToken, verificarRol("ADMIN"), async (req, res) => {
   for (const campo of ["editorial", "isbn", "sinopsis", "portada"]) {
     if (campo in datos && datos[campo] === "") {
       datos[campo] = null;
+    }
+  }
+
+  for (const [campo, valor] of Object.entries(datos)) {
+    const maximo = LONGITUDES_MAXIMAS[campo];
+    if (maximo && typeof valor === "string" && valor.length > maximo) {
+      return res.status(400).json({ error: `El campo ${campo} no puede superar los ${maximo} caracteres.` });
     }
   }
 
