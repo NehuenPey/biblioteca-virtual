@@ -87,6 +87,7 @@ router.get("/:id", async (req, res) => {
             },
             select: {
               id: true,
+              estado: true,
             },
           },
         },
