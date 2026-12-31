@@ -11,7 +11,15 @@ router.use(verificarToken, verificarRol("ADMIN"));
 router.get("/", async (req, res) => {
   try {
     const ahora = new Date();
-    const paginaResenas = Math.max(1, Number.parseInt(req.query.paginaResenas, 10) || 1);
+    const parametroPagina = req.query.paginaResenas;
+    const paginaResenas = parametroPagina === undefined
+      ? 1
+      : typeof parametroPagina === "string" && /^[1-9]\\d*$/.test(parametroPagina) && Number.isSafeInteger(Number(parametroPagina))
+        ? Number(parametroPagina)
+        : null;
+    if (paginaResenas === null) {
+      return res.status(400).json({ error: "El número de página de reseñas no es válido." });
+    }
     const resenasPorPagina = 5;
     const inicioPeriodo = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - 11, 1));
 
@@ -73,7 +81,7 @@ router.get("/", async (req, res) => {
       prisma.book.groupBy({ by: ["genero"], _count: { _all: true }, orderBy: { _count: { genero: "desc" } } }),
       prisma.loan.findMany({
         take: 50,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         select: { id: true, estado: true, createdAt: true, user: { select: { nombre: true, apellido: true } }, bookCopy: { select: { book: { select: { titulo: true } } } } },
       }),
       prisma.user.findMany({
@@ -139,8 +147,7 @@ router.get("/", async (req, res) => {
           cantidadResenas: resenas?._count._all || 0,
         };
       })
-      .sort((a, b) => b.prestamos - a.prestamos || b.favoritos - a.favoritos)
-      ;
+      .sort((a, b) => b.prestamos - a.prestamos || b.favoritos - a.favoritos || a.titulo.localeCompare(b.titulo, "es"));
 
     const actividad = [
       ...prestamosRecientes.map((item) => ({
