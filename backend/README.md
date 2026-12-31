@@ -63,7 +63,7 @@ El sitio queda disponible en `http://localhost:4000` (o en el puerto definido po
 - `GET /api/libros` y `GET /api/libros/:id` informan `stockTotal`, `stockDisponible`, `stockPrestado` y `stockMantenimiento`.
 - `PUT /api/libros/:id/stock` recibe `{ "cantidad": n }`. Al aumentar, crea ejemplares nuevos. Al reducir, solo retira ejemplares disponibles; nunca modifica ejemplares prestados ni elimina historial. Si no hay suficientes disponibles, responde HTTP 409.
 - El catálogo muestra «Últimas 10 unidades» cuando quedan entre 1 y 10 ejemplares disponibles. El detalle muestra stock total y disponible.
-- El formulario administrativo admite portadas JPG, PNG y WebP de hasta 1 MB. La imagen se guarda como data URL en PostgreSQL para que no dependa del disco efímero del servidor. Es una solución simple para el tamaño actual del proyecto; para una biblioteca de gran escala conviene migrar a almacenamiento de objetos (S3/Cloudinary u otro) y guardar solo la URL.
+- El formulario administrativo admite portadas JPG, PNG y WebP de hasta 1 MB. El backend valida el tipo declarado, la firma binaria y el tamaño antes de persistir la imagen como data URL en PostgreSQL. La validación también se aplica al endpoint de edición. Es una solución simple para el tamaño actual del proyecto; para una biblioteca de gran escala conviene migrar a almacenamiento de objetos (S3/Cloudinary u otro) y guardar solo la URL.
 
 ## Paginación de préstamos administrativos
 
