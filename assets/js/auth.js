@@ -323,6 +323,7 @@ function crearCentroNotificaciones(usuario) {
   panel.className = "notificaciones-panel";
   panel.hidden = true;
   panel.setAttribute("aria-label", "Centro de notificaciones");
+  panel.setAttribute("role", "region");
 
   const encabezado = document.createElement("div");
   encabezado.className = "notificaciones-encabezado";
@@ -402,7 +403,12 @@ function crearCentroNotificaciones(usuario) {
             method: "PATCH",
             headers: { Authorization: `Bearer ${token}` },
           });
-          const datos = await respuesta.json();
+          const datos = await respuesta.json().catch(() => ({}));
+          if (respuesta.status === 401) {
+            cerrarSesion();
+            window.location.replace("login.html");
+            return;
+          }
           if (!respuesta.ok) throw new Error(datos.error || "No se pudo marcar como leída.");
           notificacion.readAt = datos.notificacion?.readAt || new Date().toISOString();
           item.classList.remove("no-leida");
@@ -435,8 +441,14 @@ function crearCentroNotificaciones(usuario) {
       const respuesta = await fetch(`/api/notificaciones?pagina=${pagina}&limite=10`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const datos = await respuesta.json();
+      const datos = await respuesta.json().catch(() => ({}));
+      if (respuesta.status === 401) {
+        cerrarSesion();
+        window.location.replace("login.html");
+        return;
+      }
       if (!respuesta.ok) throw new Error(datos.error || "No se pudieron cargar las notificaciones.");
+      if (!Array.isArray(datos.notificaciones)) throw new Error("La respuesta de notificaciones no es válida.");
 
       lista.replaceChildren();
       actualizarContador(datos.noLeidas);
@@ -491,7 +503,12 @@ function crearCentroNotificaciones(usuario) {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
       });
-      const datos = await respuesta.json();
+      const datos = await respuesta.json().catch(() => ({}));
+      if (respuesta.status === 401) {
+        cerrarSesion();
+        window.location.replace("login.html");
+        return;
+      }
       if (!respuesta.ok) throw new Error(datos.error || "No se pudieron marcar las notificaciones.");
       await cargarNotificaciones();
       mostrarNotificacionGlobal(datos.mensaje || "Notificaciones actualizadas.");
@@ -531,8 +548,13 @@ function crearCentroNotificaciones(usuario) {
       const respuesta = await fetch("/api/notificaciones/no-leidas", {
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (respuesta.status === 401) {
+        cerrarSesion();
+        window.location.replace("login.html");
+        return;
+      }
       if (!respuesta.ok) return;
-      const datos = await respuesta.json();
+      const datos = await respuesta.json().catch(() => ({}));
       actualizarContador(datos.noLeidas);
     } catch (error) {
       console.error("No se pudo actualizar el contador de notificaciones:", error);
