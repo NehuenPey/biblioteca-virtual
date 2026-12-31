@@ -1,0 +1,278 @@
+const selectorLibroInventario = document.getElementById("inventario-libro");
+const mensajeInventario = document.getElementById("inventario-mensaje");
+const detalleInventario = document.getElementById("inventario-detalle");
+const listaInventario = document.getElementById("inventario-lista");
+const filtroInventario = document.getElementById("inventario-filtro");
+const formularioStock = document.getElementById("formulario-stock");
+
+const ETIQUETAS_INVENTARIO = {
+  AVAILABLE: "Disponible",
+  RESERVED: "Reservado",
+  LOANED: "Prestado",
+  MAINTENANCE: "En mantenimiento",
+  RETIRED: "Retirado",
+};
+
+let librosInventario = [];
+let ejemplaresInventario = [];
+let libroSeleccionado = null;
+let cargandoInventario = false;
+let solicitudInventario = 0;
+
+function elementoInventario(tag, className, content) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+function mostrarMensajeInventario(mensaje = "", tipo = "") {
+  mensajeInventario.textContent = mensaje;
+  mensajeInventario.className = "admin-mensaje";
+  if (tipo) mensajeInventario.classList.add(`admin-mensaje-${tipo}`);
+}
+
+async function peticionInventario(url, options = {}) {
+  const token = obtenerToken();
+  if (!token) {
+    window.location.replace("login.html");
+    throw new Error("La sesión expiró. Iniciá sesión nuevamente.");
+  }
+  const respuesta = await fetch(url, {
+    ...options,
+    headers: {
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      Authorization: `Bearer ${token}`,
+      ...options.headers,
+    },
+  });
+  const datos = await respuesta.json().catch(() => ({}));
+  if (respuesta.status === 401) {
+    cerrarSesion();
+    window.location.replace("login.html");
+    throw new Error("La sesión expiró. Iniciá sesión nuevamente.");
+  }
+  if (!respuesta.ok) throw new Error(datos.error || "No se pudo completar la operación.");
+  return datos;
+}
+
+function estadoEjemplar(ejemplar) {
+  if (ejemplar.estado === "AVAILABLE" && ejemplar.estadoPrestamoAbierto) {
+    return "RESERVED";
+  }
+  return ejemplar.estado;
+}
+
+function actualizarResumenGlobal() {
+  const totalLibros = librosInventario.length;
+  const totalCopias = librosInventario.reduce((sum, libro) => sum + Number(libro.stockTotal || 0), 0);
+  const disponibles = librosInventario.reduce((sum, libro) => sum + Number(libro.stockDisponible || 0), 0);
+  document.getElementById("inventario-total-libros").textContent = String(totalLibros);
+  document.getElementById("inventario-total-copias").textContent = String(totalCopias);
+  document.getElementById("inventario-disponibles").textContent = String(disponibles);
+  document.getElementById("inventario-no-disponibles").textContent = String(Math.max(0, totalCopias - disponibles));
+}
+
+async function cargarLibrosInventario() {
+  const datos = await peticionInventario("/api/libros");
+  if (!Array.isArray(datos)) throw new Error("La respuesta del catálogo no es válida.");
+  librosInventario = datos;
+  const seleccionado = selectorLibroInventario.value;
+  selectorLibroInventario.replaceChildren(new Option("Seleccioná un libro", ""));
+  const fragmento = document.createDocumentFragment();
+  [...datos].sort((a, b) => a.titulo.localeCompare(b.titulo, "es")).forEach((libro) => {
+    fragmento.appendChild(new Option(`${libro.titulo} · ${libro.autor}`, libro.id));
+  });
+  selectorLibroInventario.appendChild(fragmento);
+  if (datos.some((libro) => libro.id === seleccionado)) selectorLibroInventario.value = seleccionado;
+  actualizarResumenGlobal();
+}
+
+function crearAccionEjemplar(texto, estado, ejemplar) {
+  const boton = elementoInventario("button", "inventario-accion", texto);
+  boton.type = "button";
+  boton.addEventListener("click", () => cambiarEstadoEjemplar(ejemplar, estado, boton));
+  return boton;
+}
+
+function crearTarjetaEjemplar(ejemplar) {
+  const estado = estadoEjemplar(ejemplar);
+  const tarjeta = elementoInventario("article", "inventario-ejemplar");
+  const encabezado = elementoInventario("div", "inventario-ejemplar-encabezado");
+  const codigo = elementoInventario("strong", "inventario-codigo", ejemplar.codigoInventario);
+  const badge = elementoInventario("span", `inventario-estado inventario-estado-${estado.toLowerCase()}`, ETIQUETAS_INVENTARIO[estado] || "Estado desconocido");
+  encabezado.append(codigo, badge);
+
+  const fecha = ejemplar.createdAt
+    ? new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" }).format(new Date(ejemplar.createdAt))
+    : "—";
+  const metadata = elementoInventario("p", "inventario-ejemplar-fecha", `Registrado: ${fecha}`);
+  const acciones = elementoInventario("div", "inventario-ejemplar-acciones");
+
+  if (estado === "AVAILABLE") {
+    acciones.append(
+      crearAccionEjemplar("Enviar a mantenimiento", "MAINTENANCE", ejemplar),
+      crearAccionEjemplar("Retirar ejemplar", "RETIRED", ejemplar),
+    );
+  } else if (estado === "MAINTENANCE") {
+    acciones.append(
+      crearAccionEjemplar("Marcar disponible", "AVAILABLE", ejemplar),
+      crearAccionEjemplar("Retirar ejemplar", "RETIRED", ejemplar),
+    );
+  } else if (estado === "RESERVED") {
+    const aviso = elementoInventario("span", "inventario-sin-acciones", "Tiene una solicitud aprobada o pendiente. Gestioná el préstamo desde Administración.");
+    acciones.appendChild(aviso);
+  } else if (estado === "LOANED") {
+    acciones.appendChild(elementoInventario("span", "inventario-sin-acciones", "La devolución se registra desde Gestión de préstamos."));
+  } else {
+    acciones.appendChild(elementoInventario("span", "inventario-sin-acciones", "Este ejemplar está retirado y no se puede reactivar desde esta pantalla."));
+  }
+
+  tarjeta.append(encabezado, metadata, acciones);
+  return tarjeta;
+}
+
+function renderizarEjemplaresInventario() {
+  const filtro = filtroInventario.value;
+  const filtrados = ejemplaresInventario.filter((ejemplar) => filtro === "ALL" || estadoEjemplar(ejemplar) === filtro);
+  document.getElementById("inventario-cantidad-ejemplares").textContent =
+    `${filtrados.length} de ${ejemplaresInventario.length} ejemplares`;
+  if (filtrados.length === 0) {
+    listaInventario.replaceChildren(elementoInventario("p", "inventario-vacio", "No hay ejemplares para el filtro seleccionado."));
+    return;
+  }
+  const fragmento = document.createDocumentFragment();
+  filtrados.forEach((ejemplar) => fragmento.appendChild(crearTarjetaEjemplar(ejemplar)));
+  listaInventario.replaceChildren(fragmento);
+}
+
+async function cargarEjemplaresInventario() {
+  const idSolicitud = ++solicitudInventario;
+  const libroId = selectorLibroInventario.value;
+  if (!libroId) {
+    libroSeleccionado = null;
+    ejemplaresInventario = [];
+    detalleInventario.hidden = true;
+    return;
+  }
+  const libro = librosInventario.find((item) => item.id === libroId);
+  if (!libro) return;
+  libroSeleccionado = libro;
+  detalleInventario.hidden = false;
+  listaInventario.replaceChildren(elementoInventario("p", "estado-carga", "Cargando ejemplares..."));
+  try {
+    const datos = await peticionInventario(`/api/libros/${encodeURIComponent(libroId)}/ejemplares`);
+    if (idSolicitud !== solicitudInventario) return;
+    if (!Array.isArray(datos.ejemplares)) throw new Error("La respuesta de inventario no es válida.");
+    ejemplaresInventario = datos.ejemplares;
+    document.getElementById("inventario-titulo").textContent = libro.titulo;
+    document.getElementById("inventario-autor").textContent = libro.autor;
+    document.getElementById("inventario-stock-total").textContent = String(datos.stockTotal ?? libro.stockTotal ?? 0);
+    document.getElementById("inventario-stock-desglose").textContent =
+      `${datos.stockDisponible ?? 0} disponibles · ${datos.stockPrestado ?? 0} prestados · ${datos.stockMantenimiento ?? 0} en mantenimiento`;
+    document.getElementById("inventario-stock-objetivo").value = String(datos.stockTotal ?? libro.stockTotal ?? 0);
+    renderizarEjemplaresInventario();
+    mostrarMensajeInventario("");
+  } catch (error) {
+    if (idSolicitud !== solicitudInventario) return;
+    mostrarMensajeInventario(error.message, "error");
+    listaInventario.replaceChildren(elementoInventario("p", "inventario-vacio", "No se pudo cargar el inventario."));
+  }
+}
+
+async function cambiarEstadoEjemplar(ejemplar, nuevoEstado, boton) {
+  const etiqueta = ETIQUETAS_INVENTARIO[nuevoEstado];
+  const confirmacion = nuevoEstado === "RETIRED"
+    ? `¿Confirmás retirar definitivamente el ejemplar ${ejemplar.codigoInventario}? Se conservará su registro histórico.`
+    : `¿Confirmás cambiar el estado de ${ejemplar.codigoInventario} a "${etiqueta}"?`;
+  if (!window.confirm(confirmacion)) return;
+  boton.disabled = true;
+  try {
+    await peticionInventario(`/api/ejemplares/${encodeURIComponent(ejemplar.id)}/estado`, {
+      method: "PATCH",
+      body: JSON.stringify({ estado: nuevoEstado }),
+    });
+    mostrarMensajeInventario(`El ejemplar ${ejemplar.codigoInventario} ahora figura como "${etiqueta}".`, "exito");
+    await recargarInventario();
+  } catch (error) {
+    mostrarMensajeInventario(error.message, "error");
+    boton.disabled = false;
+  }
+}
+
+async function guardarStockInventario(evento) {
+  evento.preventDefault();
+  if (!libroSeleccionado || cargandoInventario) return;
+  if (!formularioStock.reportValidity()) return;
+  const cantidad = Number(document.getElementById("inventario-stock-objetivo").value);
+  if (!Number.isInteger(cantidad) || cantidad < 0 || cantidad > 5000) {
+    mostrarMensajeInventario("El stock debe ser un entero entre 0 y 5000.", "error");
+    return;
+  }
+  const actual = Number(document.getElementById("inventario-stock-total").textContent);
+  if (cantidad < actual && !window.confirm("Solo se retirarán ejemplares disponibles. Los ejemplares prestados, reservados o en mantenimiento no se eliminarán. ¿Continuar?")) return;
+  const boton = formularioStock.querySelector('button[type="submit"]');
+  cargandoInventario = true;
+  boton.disabled = true;
+  boton.textContent = "Guardando…";
+  try {
+    const resultado = await peticionInventario(`/api/libros/${encodeURIComponent(libroSeleccionado.id)}/stock`, {
+      method: "PUT",
+      body: JSON.stringify({ cantidad }),
+    });
+    mostrarMensajeInventario(
+      `${resultado.mensaje} Agregados: ${resultado.agregados}. Retirados: ${resultado.retirados}.`,
+      "exito",
+    );
+    await recargarInventario();
+  } catch (error) {
+    mostrarMensajeInventario(error.message, "error");
+  } finally {
+    cargandoInventario = false;
+    boton.disabled = false;
+    boton.textContent = "Guardar stock";
+  }
+}
+
+async function recargarInventario() {
+  await cargarLibrosInventario();
+  if (libroSeleccionado) {
+    selectorLibroInventario.value = libroSeleccionado.id;
+    await cargarEjemplaresInventario();
+  }
+}
+
+async function iniciarInventarioAdmin() {
+  const usuario = await obtenerPerfil();
+  if (!usuario || usuario.role !== "ADMIN") {
+    mostrarMensajeInventario("Esta sección es exclusiva para administradores.", "error");
+    detalleInventario.hidden = true;
+    window.setTimeout(() => window.location.replace(usuario ? "index.html" : "login.html"), 1600);
+    return;
+  }
+  try {
+    await cargarLibrosInventario();
+    const params = new URLSearchParams(window.location.search);
+    const libroId = params.get("libro");
+    if (libroId && librosInventario.some((libro) => libro.id === libroId)) {
+      selectorLibroInventario.value = libroId;
+      await cargarEjemplaresInventario();
+    }
+  } catch (error) {
+    mostrarMensajeInventario(error.message, "error");
+  }
+}
+
+selectorLibroInventario.addEventListener("change", cargarEjemplaresInventario);
+filtroInventario.addEventListener("change", renderizarEjemplaresInventario);
+formularioStock.addEventListener("submit", guardarStockInventario);
+document.getElementById("inventario-actualizar").addEventListener("click", async () => {
+  try {
+    await recargarInventario();
+    mostrarMensajeInventario("Inventario actualizado.", "exito");
+  } catch (error) {
+    mostrarMensajeInventario(error.message, "error");
+  }
+});
+
+iniciarInventarioAdmin();
