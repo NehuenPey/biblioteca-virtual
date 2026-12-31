@@ -3024,3 +3024,49 @@ main {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Paginación del selector de libros de inventario */
+.admin-inventario .inventario-paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 0 22px;
+  border-top: 1px solid var(--line);
+}
+.admin-inventario .inventario-paginacion[hidden] {
+  display: none;
+}
+.inventario-paginacion-resumen {
+  color: var(--muted);
+  font-size: .78rem;
+}
+.inventario-paginacion-controles {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.inventario-paginacion-controles button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.inventario-pagina-actual {
+  min-width: 92px;
+  color: var(--ink);
+  font-size: .76rem;
+  font-weight: 800;
+  text-align: center;
+}
+@media (max-width: 540px) {
+  .admin-inventario .inventario-paginacion {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .inventario-paginacion-controles {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
