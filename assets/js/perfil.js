@@ -61,7 +61,8 @@ async function cargarPerfil() {
     mostrarMensajePerfil(error.message, "error");
     formularioPerfil.querySelectorAll("input").forEach((input) => { input.disabled = true; });
   } finally {
-    botonGuardarPerfil.disabled = false;
+    botonGuardarPerfil.disabled = !perfilActual;
+    botonRestablecerPerfil.disabled = !perfilActual;
   }
 }
 
