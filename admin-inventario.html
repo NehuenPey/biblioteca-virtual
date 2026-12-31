@@ -43,10 +43,15 @@
     <section class="inventario-panel">
       <div class="inventario-toolbar">
         <div class="inventario-selector">
-          <label for="inventario-libro">Libro</label>
-          <select id="inventario-libro">
+          <label for="inventario-busqueda-libro">Buscar libro</label>
+          <input id="inventario-busqueda-libro" type="search" placeholder="Buscar por título o autor..." autocomplete="off" aria-describedby="inventario-ayuda-busqueda">
+          <p id="inventario-ayuda-busqueda" class="inventario-ayuda">Seleccioná un libro de la colección para administrar sus ejemplares.</p>
+          <select id="inventario-libro" aria-hidden="true" tabindex="-1" hidden>
             <option value="">Seleccioná un libro</option>
           </select>
+        </div>
+        <div id="inventario-libros-grid" class="inventario-libros-grid" aria-label="Libros disponibles para gestionar">
+          <p class="estado-carga">Cargando libros...</p>
         </div>
         <button type="button" id="inventario-actualizar" class="admin-boton-secundario">Actualizar</button>
       </div>
