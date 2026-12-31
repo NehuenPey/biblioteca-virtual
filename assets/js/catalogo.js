@@ -254,17 +254,30 @@ function crearTarjetaLibro(libro) {
 
   const imagen = document.createElement("img");
 
+  imagen.alt = `Portada de ${libro.titulo || "libro"}`;
+  imagen.loading = "lazy";
+  imagen.decoding = "async";
+
+  const mostrarPortadaAusente = () => {
+    imagen.remove();
+    if (contenedorPortada.querySelector(".portada-sin-imagen")) return;
+    const fallback = document.createElement("span");
+    fallback.className = "portada-sin-imagen";
+    fallback.textContent = "Sin portada disponible";
+    contenedorPortada.appendChild(fallback);
+  };
+
+  imagen.addEventListener("error", mostrarPortadaAusente, { once: true });
+  contenedorPortada.appendChild(imagen);
+
   if (typeof libro.portada === "string" &&
       (libro.portada.startsWith("/assets/img/") ||
        libro.portada.startsWith("https://") ||
        libro.portada.startsWith("data:image/"))) {
     imagen.src = libro.portada;
+  } else {
+    mostrarPortadaAusente();
   }
-
-  imagen.alt = `Portada de ${libro.titulo || "libro"}`;
-  imagen.loading = "lazy";
-
-  contenedorPortada.appendChild(imagen);
 
   // Información
   const informacion = document.createElement("div");
@@ -293,7 +306,8 @@ function crearTarjetaLibro(libro) {
 
   const stock = document.createElement("p");
   stock.classList.add("stock-libro");
-  stock.textContent = `${Number(libro.stockDisponible || 0)} ejemplares disponibles`;
+  const unidadesDisponibles = Number(libro.stockDisponible) || 0;
+  stock.textContent = `${unidadesDisponibles} ${unidadesDisponibles === 1 ? "ejemplar disponible" : "ejemplares disponibles"}`;
   if (Number(libro.stockDisponible || 0) > 0 && Number(libro.stockDisponible || 0) <= 10) {
     const alertaStock = document.createElement("span");
     alertaStock.className = "etiqueta-ultimas-unidades";
