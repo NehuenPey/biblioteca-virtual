@@ -21,11 +21,20 @@ function crearTarjetaFavorito(libro) {
   portada.className = "portada-libro";
 
   const imagen = document.createElement("img");
-  if (typeof libro.portada === "string" && libro.portada.startsWith("/assets/img/")) {
+  if (typeof libro.portada === "string" &&
+      (libro.portada.startsWith("/assets/img/") || libro.portada.startsWith("https://"))) {
     imagen.src = libro.portada;
   }
   imagen.alt = `Portada de ${libro.titulo || "libro"}`;
   imagen.loading = "lazy";
+  imagen.decoding = "async";
+  imagen.addEventListener("error", () => {
+    imagen.remove();
+    const fallback = document.createElement("span");
+    fallback.className = "portada-sin-imagen";
+    fallback.textContent = "Portada no disponible";
+    portada.appendChild(fallback);
+  }, { once: true });
   portada.appendChild(imagen);
 
   const informacion = document.createElement("div");
@@ -71,8 +80,12 @@ async function quitarFavorito(bookId, tarjeta, boton) {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
     });
-    const datos = await respuesta.json();
+    const datos = await respuesta.json().catch(() => ({}));
 
+    if (respuesta.status === 401 || respuesta.status === 403) {
+      cerrarSesion();
+      throw new Error("Tu sesión expiró. Iniciá sesión nuevamente.");
+    }
     if (!respuesta.ok) {
       throw new Error(datos.error || "No se pudo quitar el libro de favoritos.");
     }
@@ -111,8 +124,12 @@ async function iniciarPaginaFavoritos() {
     const respuesta = await fetch("/api/favoritos", {
       headers: { Authorization: `Bearer ${obtenerToken()}` },
     });
-    const datos = await respuesta.json();
+    const datos = await respuesta.json().catch(() => ({}));
 
+    if (respuesta.status === 401 || respuesta.status === 403) {
+      cerrarSesion();
+      throw new Error("Tu sesión expiró. Iniciá sesión nuevamente.");
+    }
     if (!respuesta.ok) {
       throw new Error(datos.error || "No se pudieron cargar tus favoritos.");
     }
