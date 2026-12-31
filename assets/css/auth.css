@@ -1295,7 +1295,41 @@
   font-size: .72rem;
 }
 @media (max-width: 600px) {
-  .notificaciones-panel { right: -58px; }
+  .notificaciones-panel { right: 0; width: min(380px, calc(100vw - 28px)); }
   .notificaciones-encabezado { padding: 13px; }
   .notificaciones-item { padding: 13px; }
+}
+
+
+/* Accesibilidad y estados del centro de notificaciones */
+.notificaciones-campana:focus-visible,
+.notificaciones-item:focus-visible,
+.notificaciones-marcar-todas:focus-visible,
+.notificaciones-paginacion button:focus-visible {
+  outline: 3px solid rgba(189, 113, 132, .38);
+  outline-offset: 3px;
+}
+.notificaciones-campana:disabled,
+.notificaciones-item:disabled,
+.notificaciones-marcar-todas:disabled,
+.notificaciones-paginacion button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+.notificaciones-item:disabled {
+  background: #f7f5f0;
+}
+.notificaciones-marcar-todas {
+  text-align: right;
+  line-height: 1.35;
+}
+.notificaciones-paginacion span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .notificaciones-campana,
+  .notificaciones-item {
+    transition: none;
+  }
 }
