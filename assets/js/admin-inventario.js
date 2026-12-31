@@ -1,4 +1,6 @@
 const selectorLibroInventario = document.getElementById("inventario-libro");
+const busquedaLibroInventario = document.getElementById("inventario-busqueda-libro");
+const gridLibrosInventario = document.getElementById("inventario-libros-grid");
 const mensajeInventario = document.getElementById("inventario-mensaje");
 const detalleInventario = document.getElementById("inventario-detalle");
 const listaInventario = document.getElementById("inventario-lista");
@@ -66,6 +68,44 @@ function estadoEjemplar(ejemplar) {
   return ejemplar.estado;
 }
 
+function normalizarBusquedaInventario(valor = "") {
+  return String(valor).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("es").trim();
+}
+
+function renderizarSelectorLibrosInventario() {
+  const consulta = normalizarBusquedaInventario(busquedaLibroInventario.value);
+  const seleccion = selectorLibroInventario.value;
+  const filtrados = librosInventario.filter((libro) =>
+    normalizarBusquedaInventario(`${libro.titulo} ${libro.autor} ${libro.isbn || ""}`).includes(consulta)
+  );
+
+  if (filtrados.length === 0) {
+    gridLibrosInventario.replaceChildren(elementoInventario("p", "inventario-vacio", "No se encontraron libros con esa búsqueda."));
+    return;
+  }
+
+  const fragmento = document.createDocumentFragment();
+  filtrados.forEach((libro) => {
+    const tarjeta = elementoInventario("button", "inventario-libro-opcion");
+    tarjeta.type = "button";
+    tarjeta.setAttribute("aria-pressed", String(libro.id === seleccion));
+    tarjeta.setAttribute("aria-label", `Gestionar ${libro.titulo}, de ${libro.autor}`);
+    tarjeta.append(
+      elementoInventario("strong", "inventario-libro-opcion-titulo", libro.titulo),
+      elementoInventario("span", "inventario-libro-opcion-autor", libro.autor || "Autor no informado"),
+      elementoInventario("span", "inventario-libro-opcion-stock", `${Number(libro.stockDisponible || 0)} disponibles · ${Number(libro.stockRegistrado ?? libro.stockTotal ?? 0)} ejemplares`)
+    );
+    tarjeta.addEventListener("click", async () => {
+      selectorLibroInventario.value = libro.id;
+      renderizarSelectorLibrosInventario();
+      await cargarEjemplaresInventario();
+      detalleInventario.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    fragmento.appendChild(tarjeta);
+  });
+  gridLibrosInventario.replaceChildren(fragmento);
+}
+
 function actualizarResumenGlobal() {
   const totalLibros = librosInventario.length;
   const totalCopias = librosInventario.reduce((sum, libro) => sum + Number(libro.stockRegistrado ?? libro.stockTotal ?? 0), 0);
@@ -89,6 +129,7 @@ async function cargarLibrosInventario() {
   selectorLibroInventario.appendChild(fragmento);
   if (datos.some((libro) => libro.id === seleccionado)) selectorLibroInventario.value = seleccionado;
   actualizarResumenGlobal();
+  renderizarSelectorLibrosInventario();
 }
 
 function crearAccionEjemplar(texto, estado, ejemplar) {
@@ -266,7 +307,11 @@ async function iniciarInventarioAdmin() {
   }
 }
 
-selectorLibroInventario.addEventListener("change", cargarEjemplaresInventario);
+selectorLibroInventario.addEventListener("change", () => {
+  renderizarSelectorLibrosInventario();
+  cargarEjemplaresInventario();
+});
+busquedaLibroInventario.addEventListener("input", renderizarSelectorLibrosInventario);
 filtroInventario.addEventListener("change", renderizarEjemplaresInventario);
 formularioStock.addEventListener("submit", guardarStockInventario);
 document.getElementById("inventario-actualizar").addEventListener("click", async () => {
