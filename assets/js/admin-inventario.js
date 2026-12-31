@@ -57,8 +57,11 @@ async function peticionInventario(url, options = {}) {
 }
 
 function estadoEjemplar(ejemplar) {
-  if (ejemplar.estado === "AVAILABLE" && ejemplar.estadoPrestamoAbierto) {
+  if (["PENDING", "APPROVED"].includes(ejemplar.estadoPrestamoAbierto)) {
     return "RESERVED";
+  }
+  if (["ACTIVE", "OVERDUE"].includes(ejemplar.estadoPrestamoAbierto)) {
+    return "LOANED";
   }
   return ejemplar.estado;
 }
