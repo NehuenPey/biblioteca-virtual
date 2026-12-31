@@ -2964,3 +2964,63 @@ main {
 .inventario-libro-opcion-stock{margin-top:auto;padding-top:5px;color:#55734e;font-size:.68rem;font-weight:800}
 @media(max-width:560px){.inventario-libros-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.inventario-libro-opcion{min-height:100px;padding:11px}}
 @media(max-width:360px){.inventario-libros-grid{grid-template-columns:1fr}}
+
+
+/* Layout corregido: búsqueda arriba y colección a ancho completo */
+.admin-inventario .inventario-toolbar {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
+}
+.admin-inventario .inventario-selector {
+  display: grid;
+  flex: 1 1 420px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.admin-inventario .inventario-libros-grid {
+  display: grid;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  align-items: stretch;
+  gap: 12px;
+  margin: 22px 0 26px;
+}
+.admin-inventario .inventario-libro-opcion {
+  width: 100%;
+  min-width: 0;
+  min-height: 112px;
+  box-sizing: border-box;
+}
+.admin-inventario #inventario-actualizar {
+  flex: 0 0 auto;
+  align-self: flex-end;
+}
+@media (max-width: 640px) {
+  .admin-inventario .inventario-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .admin-inventario .inventario-selector {
+    flex: 1 1 auto;
+  }
+  .admin-inventario #inventario-actualizar {
+    align-self: flex-start;
+  }
+  .admin-inventario .inventario-libros-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+}
+@media (max-width: 360px) {
+  .admin-inventario .inventario-libros-grid {
+    grid-template-columns: 1fr;
+  }
+}
