@@ -594,6 +594,14 @@ async function actualizarNavegacionAuth() {
     panel.className = "auth-dropdown-panel";
     panel.hidden = true;
 
+    const enlacePerfil = document.createElement("a");
+    enlacePerfil.href = "perfil.html";
+    enlacePerfil.textContent = "Mi perfil";
+    if (window.location.pathname.endsWith("/perfil.html")) {
+      enlacePerfil.classList.add("activo");
+    }
+    panel.appendChild(enlacePerfil);
+
     if (usuario.role === "READER") {
       const enlacePrestamos = document.createElement("a");
       enlacePrestamos.href = "prestamos.html";
