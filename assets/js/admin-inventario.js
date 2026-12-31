@@ -69,7 +69,7 @@ function estadoEjemplar(ejemplar) {
 }
 
 function normalizarBusquedaInventario(valor = "") {
-  return String(valor).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("es").trim();
+  return String(valor).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").trim();
 }
 
 function renderizarSelectorLibrosInventario() {
