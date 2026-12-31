@@ -478,6 +478,7 @@ function abrirEditorLibro(libro) {
     crearCampoEditor("ISBN", "isbn", libro.isbn),
     crearCampoEditor("Año", "anio", libro.anio, "number"),
     crearCampoEditor("Portada (ruta o URL)", "portada", libro.portada),
+    crearCampoEditor("Stock total", "stockTotalObjetivo", inventarioLibro.stockTotal, "number"),
     crearCampoEditor("Sinopsis", "sinopsis", libro.sinopsis, "text", true),
   );
 
@@ -520,6 +521,12 @@ function abrirEditorLibro(libro) {
 
     const datos = Object.fromEntries(new FormData(formulario).entries());
     datos.anio = datos.anio === "" ? null : Number(datos.anio);
+    const stockTotalObjetivo = Number(datos.stockTotalObjetivo);
+    delete datos.stockTotalObjetivo;
+    if (!Number.isInteger(stockTotalObjetivo) || stockTotalObjetivo < 0 || stockTotalObjetivo > 5000) {
+      mostrarMensajeEditor(mensaje, "El stock debe ser un entero entre 0 y 5000.", "error");
+      return;
+    }
     datos.destacado = destacado.checked;
     for (const campo of ["editorial", "isbn", "portada", "sinopsis"]) {
       datos[campo] = datos[campo].trim() || null;
@@ -548,6 +555,13 @@ function abrirEditorLibro(libro) {
       if (!respuesta.ok)
         throw new Error(resultado.error || "No se pudo actualizar el libro.");
 
+      const respuestaStock = await fetch(`/api/libros/${encodeURIComponent(libro.id)}/stock`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ cantidad: stockTotalObjetivo }),
+      });
+      const resultadoStock = await respuestaStock.json();
+      if (!respuestaStock.ok) throw new Error(resultadoStock.error || "No se pudo actualizar el stock.");
       Object.assign(libro, resultado);
       mostrarMensajeEditor(
         mensaje,
