@@ -1,10 +1,10 @@
 -- Refuerza la integridad de los préstamos sin eliminar ni modificar registros.
 -- La migración se detiene antes de crear restricciones si encuentra datos incompatibles.
+-- Una fecha de vencimiento anterior a la entrega es válida: representa una devolución tardía.
 
 DO $$
 DECLARE
   duplicados TEXT;
-  fechas_invalidas TEXT;
   devoluciones_invalidas TEXT;
 BEGIN
   SELECT string_agg(
@@ -24,19 +24,6 @@ BEGIN
     RAISE EXCEPTION
       'No se puede crear el índice de préstamos abiertos: hay ejemplares duplicados: %',
       duplicados;
-  END IF;
-
-  SELECT string_agg("id", ', ')
-  INTO fechas_invalidas
-  FROM "Loan"
-  WHERE "fechaPrestamo" IS NOT NULL
-    AND "fechaVencimiento" IS NOT NULL
-    AND "fechaVencimiento" < "fechaPrestamo";
-
-  IF fechas_invalidas IS NOT NULL THEN
-    RAISE EXCEPTION
-      'No se pueden aplicar las restricciones: fechaVencimiento anterior a fechaPrestamo en préstamos: %',
-      fechas_invalidas;
   END IF;
 
   SELECT string_agg("id", ', ')
@@ -66,14 +53,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS "Loan_bookCopyId_open_unique"
 ON "Loan" ("bookCopyId")
 WHERE "estado" IN ('PENDING', 'APPROVED', 'ACTIVE', 'OVERDUE');
 
-ALTER TABLE "Loan"
-  ADD CONSTRAINT "Loan_fechaVencimiento_after_fechaPrestamo_check"
-  CHECK (
-    "fechaVencimiento" IS NULL OR
-    "fechaPrestamo" IS NULL OR
-    "fechaVencimiento" >= "fechaPrestamo"
-  );
-
+-- La devolución debe ocurrir en la fecha de entrega o después.
+-- No se restringe fechaVencimiento frente a fechaPrestamo:
+-- una devolución posterior al vencimiento es un caso válido.
 ALTER TABLE "Loan"
   ADD CONSTRAINT "Loan_fechaDevolucion_after_fechaPrestamo_check"
   CHECK (
