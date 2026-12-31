@@ -101,3 +101,29 @@ test("la paginación rechaza parámetros inválidos", () => {
   assert.ok(obtenerParametrosPaginacion({ page: ["1"] }).error);
   assert.ok(obtenerParametrosPaginacion({ estado: "UNKNOWN" }).error);
 });
+
+test("cada rate limiter mantiene una política independiente", () => {
+  const estricta = crearRateLimiter({ windowMs: 60_000, max: 1 });
+  const amplia = crearRateLimiter({ windowMs: 60_000, max: 3 });
+  const ip = "192.0.2.30";
+  const primera = crearResponse();
+  const segunda = crearResponse();
+
+  estricta({ ip }, primera, () => {});
+  amplia({ ip }, segunda, () => {});
+
+  assert.equal(primera.statusCode, 200);
+  assert.equal(segunda.statusCode, 200);
+  assert.equal(segunda.headers["RateLimit-Limit"], "3");
+});
+
+test("el rate limiter valida el límite de entradas", () => {
+  assert.throws(
+    () => crearRateLimiter({ maxEntries: 0 }),
+    /maxEntries debe ser un entero positivo/,
+  );
+  assert.throws(
+    () => crearRateLimiter({ maxEntries: 1.5 }),
+    /maxEntries debe ser un entero positivo/,
+  );
+});
