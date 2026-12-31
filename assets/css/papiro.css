@@ -2646,3 +2646,147 @@ main {
   background: #fff;
 }
 .alta-libro-preview[hidden] { display: none; }
+
+
+/* Formulario de alta de libros */
+.modal-editor-libro {
+  width: min(620px, calc(100% - 28px));
+  max-width: 620px;
+  max-height: min(88vh, 900px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper, #fffdf8);
+  color: var(--ink);
+  box-shadow: 0 24px 80px rgb(25 20 15 / 24%);
+}
+.modal-editor-libro::backdrop {
+  background: rgb(20 18 15 / 62%);
+  backdrop-filter: blur(3px);
+}
+.editor-libro-formulario {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: clamp(20px, 4vw, 32px);
+}
+.editor-libro-formulario > h2 {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-family: var(--font-display, inherit);
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+}
+.editor-libro-campo {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  color: var(--ink);
+  font-size: .82rem;
+  font-weight: 750;
+}
+.editor-libro-campo input,
+.editor-libro-campo textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  outline: none;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.editor-libro-campo textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+.editor-libro-campo input:focus-visible,
+.editor-libro-campo textarea:focus-visible {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgb(35 31 27 / 10%);
+}
+.editor-libro-campo input[type="file"] {
+  padding: 8px;
+  font-size: .76rem;
+}
+.editor-libro-campo input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--paper-dark, #eee8dd);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.editor-libro-formulario > label:has(textarea),
+.editor-libro-formulario > label:has(input[type="file"]),
+.editor-libro-formulario > .alta-libro-preview,
+.editor-libro-formulario > .editor-libro-mensaje,
+.editor-libro-formulario > .editor-libro-acciones {
+  grid-column: 1 / -1;
+}
+.editor-libro-formulario .alta-libro-preview {
+  width: 112px;
+  max-height: 160px;
+  margin-top: -5px;
+}
+.editor-libro-mensaje {
+  min-height: 1.2em;
+  margin: 0;
+  color: var(--muted);
+  font-size: .82rem;
+}
+.editor-libro-mensaje-error {
+  color: #a32c2c;
+  font-weight: 700;
+}
+.editor-libro-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.editor-libro-acciones button {
+  min-width: 125px;
+}
+.editor-libro-acciones button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+.boton-agregar-libro {
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .modal-editor-libro {
+    width: calc(100% - 20px);
+    max-height: 92vh;
+    border-radius: 17px;
+  }
+  .editor-libro-formulario {
+    grid-template-columns: 1fr;
+    gap: 13px;
+    padding: 20px 16px;
+  }
+  .editor-libro-formulario > h2,
+  .editor-libro-formulario > label:has(textarea),
+  .editor-libro-formulario > label:has(input[type="file"]),
+  .editor-libro-formulario > .alta-libro-preview,
+  .editor-libro-formulario > .editor-libro-mensaje,
+  .editor-libro-formulario > .editor-libro-acciones {
+    grid-column: 1;
+  }
+  .editor-libro-acciones {
+    flex-direction: column-reverse;
+  }
+  .editor-libro-acciones button {
+    width: 100%;
+  }
+}
