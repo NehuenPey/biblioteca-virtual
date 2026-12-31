@@ -482,6 +482,14 @@ function abrirEditorLibro(libro) {
     crearCampoEditor("Sinopsis", "sinopsis", libro.sinopsis, "text", true),
   );
 
+  const grupoArchivoPortada = crearElemento("label", "editor-libro-campo");
+  grupoArchivoPortada.appendChild(crearElemento("span", null, "O seleccionar una portada desde tu PC (JPG, PNG o WebP; máximo 1 MB)"));
+  const archivoPortada = document.createElement("input");
+  archivoPortada.type = "file";
+  archivoPortada.accept = "image/jpeg,image/png,image/webp";
+  grupoArchivoPortada.appendChild(archivoPortada);
+  campos.appendChild(grupoArchivoPortada);
+
   const destacadoLabel = crearElemento("label", "editor-libro-destacado");
   const destacado = document.createElement("input");
   destacado.type = "checkbox";
@@ -520,6 +528,24 @@ function abrirEditorLibro(libro) {
     }
 
     const datos = Object.fromEntries(new FormData(formulario).entries());
+    const archivo = archivoPortada.files?.[0];
+    if (archivo) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(archivo.type) || archivo.size > 1024 * 1024) {
+        mostrarMensajeEditor(mensaje, "Elegí una imagen JPG, PNG o WebP de hasta 1 MB.", "error");
+        return;
+      }
+      try {
+        datos.portada = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+          reader.readAsDataURL(archivo);
+        });
+      } catch (error) {
+        mostrarMensajeEditor(mensaje, error.message, "error");
+        return;
+      }
+    }
     datos.anio = datos.anio === "" ? null : Number(datos.anio);
     const stockTotalObjetivo = Number(datos.stockTotalObjetivo);
     delete datos.stockTotalObjetivo;
