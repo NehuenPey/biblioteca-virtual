@@ -72,6 +72,7 @@ function crearBotonAccion(texto, clase, accion) {
 
 function crearTarjetaPrestamoAdmin(prestamo) {
   const tarjeta = crearElementoAdmin("article", "admin-tarjeta");
+  tarjeta.setAttribute("aria-label", `Préstamo de ${prestamo.bookCopy?.book?.titulo || "libro no disponible"}`);
   const libro = prestamo.bookCopy?.book;
   const usuario = prestamo.user;
 
@@ -290,7 +291,12 @@ async function ejecutarAccionAdmin(prestamoId, accion, boton) {
     return;
   }
 
-  if (boton) { boton.disabled = true; boton.textContent = "Procesando..."; }
+  const textoOriginal = boton?.textContent || "";
+  if (boton) {
+    boton.disabled = true;
+    boton.setAttribute("aria-busy", "true");
+    boton.textContent = "Procesando...";
+  }
   mostrarMensajeAdmin("Registrando operación...");
 
   try {
@@ -304,12 +310,16 @@ async function ejecutarAccionAdmin(prestamoId, accion, boton) {
       },
     );
 
-    const datos = await respuesta.json();
+    const datos = await respuesta.json().catch(() => ({}));
 
     if (respuesta.status === 401) {
       cerrarSesion();
       window.location.replace("login.html");
       return;
+    }
+
+    if (respuesta.status === 403) {
+      throw new Error("Tu cuenta no tiene permisos para realizar esta operación.");
     }
 
     if (!respuesta.ok) {
@@ -327,7 +337,8 @@ async function ejecutarAccionAdmin(prestamoId, accion, boton) {
     );
     if (boton) {
       boton.disabled = false;
-      boton.textContent = "Reintentar";
+      boton.removeAttribute("aria-busy");
+      boton.textContent = textoOriginal || "Reintentar";
     }
   }
 }
