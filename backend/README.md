@@ -56,6 +56,15 @@ El sitio queda disponible en `http://localhost:4000` (o en el puerto definido po
 | `npm test` | Ejecuta pruebas unitarias integradas de Node.js |
 | `npm run test:notifications` | Comprueba la creación de una notificación con la base de datos (requiere un ADMIN activo; revierte el registro de prueba) |
 
+## Catálogo e inventario de ejemplares
+
+- El alta de libros es exclusiva de ADMIN y acepta un stock inicial entero entre 0 y 5000. La creación del libro y sus ejemplares se realiza en una única transacción.
+- Cada ejemplar se registra como `BookCopy`, con código de inventario individual. El stock no es un contador independiente.
+- `GET /api/libros` y `GET /api/libros/:id` informan `stockTotal`, `stockDisponible`, `stockPrestado` y `stockMantenimiento`.
+- `PUT /api/libros/:id/stock` recibe `{ "cantidad": n }`. Al aumentar, crea ejemplares nuevos. Al reducir, solo retira ejemplares disponibles; nunca modifica ejemplares prestados ni elimina historial. Si no hay suficientes disponibles, responde HTTP 409.
+- El catálogo muestra «Últimas 10 unidades» cuando quedan entre 1 y 10 ejemplares disponibles. El detalle muestra stock total y disponible.
+- El formulario administrativo admite portadas JPG, PNG y WebP de hasta 1 MB. La imagen se guarda como data URL en PostgreSQL para que no dependa del disco efímero del servidor. Es una solución simple para el tamaño actual del proyecto; para una biblioteca de gran escala conviene migrar a almacenamiento de objetos (S3/Cloudinary u otro) y guardar solo la URL.
+
 ## Paginación de préstamos administrativos
 
 El endpoint `GET /api/prestamos` admite `page`, `limit` (máximo 50) y `estado`. El filtrado, el conteo y la paginación se realizan en PostgreSQL; la respuesta incluye `total`, `page`, `limit`, `totalPages` y `prestamos`.
@@ -80,7 +89,7 @@ La configuración de Prisma CLI está centralizada en `prisma.config.ts`. El arc
 ## Seguridad HTTP y autenticación
 
 - Se aplican cabeceras defensivas HTTP básicas (anti-sniffing, anti-frame, política de referencia y permisos del navegador). Es una protección base, no una implementación completa de Helmet ni una Content Security Policy.
-- El cuerpo JSON está limitado a 100 KB.
+- El cuerpo JSON está limitado a 2 MB para permitir portadas de hasta 1 MB codificadas como data URL.
 - El endpoint de login admite hasta 10 intentos por IP cada 15 minutos y responde HTTP 429 al superar el límite.
 - El limitador es local al proceso. Si se despliegan varias instancias, se debe reemplazar por un limitador compartido (por ejemplo, Redis).
 - En producción se confía en un proxy inverso. La configuración actual asume un único proxy delante de Express; revisar ese valor si el proveedor utiliza otra topología.
