@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Consultá y actualizá tus datos personales en Papiro.">
+  <title>Mi perfil | Papiro</title>
+  <link rel="stylesheet" href="./assets/css/papiro.css">
+  <link rel="stylesheet" href="./assets/css/auth.css?v=etapa90-reader-quality">
+  <link rel="stylesheet" href="./assets/css/perfil.css?v=perfil-v1">
+</head>
+<body>
+  <header class="header">
+    <nav class="navegacion">
+      <a href="index.html" class="logo">
+        <span class="logo-nombre">Papiro</span>
+        <span class="logo-descripcion">Biblioteca Virtual</span>
+      </a>
+      <ul class="menu">
+        <li><a href="index.html">Inicio</a></li>
+        <li><a href="catalogo.html">Catálogo</a></li>
+        <li><a href="contacto.html">Contacto</a></li>
+      </ul>
+      <div class="navegacion-derecha">
+        <div class="buscador-global-contenedor">
+          <button type="button" id="abrir-buscador-global" class="boton-abrir-buscador" aria-label="Abrir buscador" aria-expanded="false" aria-controls="buscador-global">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+          </button>
+          <form id="buscador-global" class="buscador-global" action="catalogo.html" method="GET" role="search" hidden>
+            <input type="search" id="busqueda-global" name="q" placeholder="Buscar libros, autores..." aria-label="Buscar libros, autores, géneros o ISBN" autocomplete="off">
+            <button type="submit" aria-label="Buscar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+            </button>
+          </form>
+        </div>
+        <div id="auth-nav" class="auth-nav">
+          <a href="login.html" class="auth-nav-ingresar">Ingresar</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="perfil-main">
+    <section class="perfil-encabezado">
+      <span class="etiqueta">Tu cuenta</span>
+      <h1>Mi perfil</h1>
+      <p>Consultá tus datos personales y mantenelos actualizados.</p>
+    </section>
+
+    <section class="perfil-tarjeta" aria-labelledby="perfil-datos-titulo">
+      <div class="perfil-tarjeta-encabezado">
+        <div class="perfil-avatar" aria-hidden="true" id="perfil-avatar">P</div>
+        <div>
+          <h2 id="perfil-datos-titulo">Datos personales</h2>
+          <p>Podés modificar tu nombre y apellido. El email y el tipo de cuenta son datos de solo lectura.</p>
+        </div>
+      </div>
+
+      <form id="formulario-perfil" class="perfil-formulario" novalidate>
+        <div class="perfil-campos">
+          <div class="perfil-campo">
+            <label for="perfil-nombre">Nombre</label>
+            <input id="perfil-nombre" name="nombre" type="text" maxlength="80" autocomplete="given-name" required>
+          </div>
+          <div class="perfil-campo">
+            <label for="perfil-apellido">Apellido</label>
+            <input id="perfil-apellido" name="apellido" type="text" maxlength="80" autocomplete="family-name" required>
+          </div>
+          <div class="perfil-campo perfil-campo-completo">
+            <label for="perfil-email">Correo electrónico</label>
+            <input id="perfil-email" name="email" type="email" readonly aria-describedby="perfil-ayuda-email">
+            <small id="perfil-ayuda-email">El correo electrónico no se puede modificar desde esta sección.</small>
+          </div>
+          <div class="perfil-campo">
+            <label for="perfil-rol">Tipo de cuenta</label>
+            <input id="perfil-rol" name="rol" type="text" readonly>
+          </div>
+          <div class="perfil-campo">
+            <label for="perfil-alta">Miembro desde</label>
+            <input id="perfil-alta" name="alta" type="text" readonly>
+          </div>
+        </div>
+
+        <p id="mensaje-perfil" class="perfil-mensaje" role="status" aria-live="polite"></p>
+        <div class="perfil-acciones">
+          <button type="submit" id="boton-guardar-perfil" class="perfil-boton">Guardar cambios</button>
+          <button type="reset" id="boton-restablecer-perfil" class="perfil-boton-secundario">Descartar cambios</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-contenido">
+      <div><span class="footer-logo">Papiro</span><p>Biblioteca Virtual</p></div>
+      <p>&copy; 2026 Papiro. Todos los derechos reservados.</p>
+    </div>
+  </footer>
+
+  <script src="./assets/js/buscador-global.js"></script>
+  <script src="./assets/js/auth.js?v=perfil-v1"></script>
+  <script src="./assets/js/perfil.js?v=perfil-v1"></script>
+</body>
+</html>
