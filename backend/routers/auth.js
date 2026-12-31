@@ -41,6 +41,14 @@ router.post("/registro", async (req, res) => {
     const emailNormalizado = email.trim().toLowerCase();
     const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNormalizado);
 
+    if (nombre.trim().length > 80 || apellido.trim().length > 80) {
+      return res.status(400).json({ error: "El nombre y el apellido no pueden superar los 80 caracteres." });
+    }
+
+    if (emailNormalizado.length > 254) {
+      return res.status(400).json({ error: "El email no puede superar los 254 caracteres." });
+    }
+
     if (!emailValido) {
       return res.status(400).json({
         error: "El formato del email no es válido.",
@@ -51,6 +59,10 @@ router.post("/registro", async (req, res) => {
       return res.status(400).json({
         error: "La contraseña debe tener al menos 8 caracteres.",
       });
+    }
+
+    if (Buffer.byteLength(password, "utf8") > 72) {
+      return res.status(400).json({ error: "La contraseña no puede superar los 72 bytes." });
     }
 
     const usuarioExistente = await prisma.user.findUnique({
