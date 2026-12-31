@@ -55,6 +55,14 @@
       <div id="inventario-libros-grid" class="inventario-libros-grid" aria-label="Libros disponibles para gestionar">
         <p class="estado-carga">Cargando libros...</p>
       </div>
+      <nav id="inventario-paginacion" class="inventario-paginacion" aria-label="Paginación de libros" hidden>
+        <span id="inventario-paginacion-resumen" class="inventario-paginacion-resumen" aria-live="polite"></span>
+        <div class="inventario-paginacion-controles">
+          <button type="button" id="inventario-pagina-anterior" class="admin-boton-secundario">Anterior</button>
+          <span id="inventario-pagina-actual" class="inventario-pagina-actual"></span>
+          <button type="button" id="inventario-pagina-siguiente" class="admin-boton-secundario">Siguiente</button>
+        </div>
+      </nav>
 
       <p id="inventario-mensaje" class="admin-mensaje" role="status" aria-live="polite"></p>
 
