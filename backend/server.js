@@ -26,7 +26,7 @@ app.set("trust proxy", process.env.NODE_ENV === "production" ? 1 : false);
 
 app.use(securityHeaders);
 app.use(logger);
-app.use(express.json({ limit: "100kb" }));
+app.use(express.json({ limit: "2mb" }));
 
 // Archivos estáticos: únicamente recursos públicos.
 app.use("/assets", express.static(path.join(__dirname, "../assets")));
