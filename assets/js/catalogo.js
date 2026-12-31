@@ -431,6 +431,7 @@ function abrirFormularioAltaLibro() {
   form.appendChild(preview);
 
   let portadaData = null;
+  let leyendoPortada = false;
   archivo.addEventListener("change", async () => {
     const file = archivo.files?.[0];
     portadaData = null;
@@ -446,6 +447,7 @@ function abrirFormularioAltaLibro() {
     }
 
     archivo.disabled = true;
+    leyendoPortada = true;
     try {
       portadaData = await leerArchivoComoDataURL(file);
       preview.src = portadaData;
@@ -454,6 +456,7 @@ function abrirFormularioAltaLibro() {
       archivo.value = "";
       mostrarNotificacionGlobal(error.message, "error");
     } finally {
+      leyendoPortada = false;
       archivo.disabled = false;
     }
   });
@@ -484,6 +487,10 @@ function abrirFormularioAltaLibro() {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (enviando || !form.reportValidity()) return;
+    if (leyendoPortada) {
+      mensaje.textContent = "Esperá a que termine de cargarse la portada.";
+      return;
+    }
 
     const token = obtenerToken();
     if (!token) {
