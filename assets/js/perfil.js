@@ -29,6 +29,8 @@ function completarFormulario(usuario) {
   document.getElementById("perfil-rol").value = usuario.role === "ADMIN" ? "Administrador" : "Lector";
   document.getElementById("perfil-alta").value = formatearFechaAlta(usuario.createdAt);
   document.getElementById("perfil-avatar").textContent = (usuario.nombre || "P").trim().charAt(0).toLocaleUpperCase("es");
+  const saludoNavegacion = document.querySelector(".auth-dropdown-saludo");
+  if (saludoNavegacion) saludoNavegacion.textContent = `Hola, ${usuario.nombre}`;
 }
 
 async function cargarPerfil() {
