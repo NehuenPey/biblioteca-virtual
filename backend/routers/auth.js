@@ -201,6 +201,62 @@ router.get("/perfil", verificarToken, (req, res) => {
   });
 });
 
+// PATCH /api/auth/perfil
+// Permite que cada usuario actualice únicamente su nombre y apellido.
+router.patch("/perfil", verificarToken, async (req, res) => {
+  try {
+    const { nombre, apellido } = req.body ?? {};
+
+    if (typeof nombre !== "string" || typeof apellido !== "string") {
+      return res.status(400).json({
+        error: "El nombre y el apellido son obligatorios.",
+      });
+    }
+
+    const nombreNormalizado = nombre.trim();
+    const apellidoNormalizado = apellido.trim();
+
+    if (!nombreNormalizado || !apellidoNormalizado) {
+      return res.status(400).json({
+        error: "El nombre y el apellido no pueden quedar vacíos.",
+      });
+    }
+
+    if (nombreNormalizado.length > 80 || apellidoNormalizado.length > 80) {
+      return res.status(400).json({
+        error: "El nombre y el apellido no pueden superar los 80 caracteres.",
+      });
+    }
+
+    const usuario = await prisma.user.update({
+      where: { id: req.usuario.id },
+      data: {
+        nombre: nombreNormalizado,
+        apellido: apellidoNormalizado,
+      },
+      select: {
+        id: true,
+        nombre: true,
+        apellido: true,
+        email: true,
+        role: true,
+        activo: true,
+        createdAt: true,
+      },
+    });
+
+    return res.status(200).json({
+      mensaje: "Tu perfil se actualizó correctamente.",
+      usuario,
+    });
+  } catch (error) {
+    console.error("Error al actualizar el perfil:", error);
+    return res.status(500).json({
+      error: "No se pudo actualizar tu perfil. Intentá nuevamente.",
+    });
+  }
+});
+
 router.get("/admin", verificarToken, verificarRol("ADMIN"), (req, res) => {
   return res.status(200).json({
     mensaje: "Acceso administrativo autorizado.",
