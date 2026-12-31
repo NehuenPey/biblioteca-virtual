@@ -11,7 +11,7 @@ router.get("/", async (req, res) => {
   try {
     const leerParametro = (valor, predeterminado) => {
       if (valor === undefined) return predeterminado;
-      if (typeof valor !== "string" || !/^[1-9]\\d*$/.test(valor)) return null;
+      if (typeof valor !== "string" || !/^[1-9][0-9]*$/.test(valor)) return null;
       const numero = Number(valor);
       return Number.isSafeInteger(numero) ? numero : null;
     };
