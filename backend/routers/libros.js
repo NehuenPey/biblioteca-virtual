@@ -9,6 +9,10 @@ const ESTADOS_PRESTAMOS_ABIERTOS = ["PENDING", "APPROVED", "ACTIVE", "OVERDUE"];
 
 // Convierte un registro de PostgreSQL al formato que espera el frontend.
 function formatearLibro(libro) {
+  const copias = libro.copies || [];
+  const disponibles = copias.filter(
+    (copia) => copia.estado === "AVAILABLE" && copia.loans.length === 0,
+  ).length;
   return {
     id: libro.id,
     titulo: libro.titulo,
@@ -20,9 +24,11 @@ function formatearLibro(libro) {
     destacado: libro.destacado,
     sinopsis: libro.sinopsis,
     portada: libro.portada,
-    disponible: libro.copies.some(
-      (copia) => copia.estado === "AVAILABLE" && copia.loans.length === 0,
-    ),
+    stockTotal: copias.filter((copia) => copia.estado !== "RETIRED").length,
+    stockDisponible: disponibles,
+    stockPrestado: copias.filter((copia) => ["LOANED"].includes(copia.estado)).length,
+    stockMantenimiento: copias.filter((copia) => copia.estado === "MAINTENANCE").length,
+    disponible: disponibles > 0,
   };
 }
 
@@ -103,6 +109,7 @@ router.post("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
     sinopsis,
     portada,
     destacado,
+    stock = 1,
   } = req.body ?? {};
 
   // Validar campos obligatorios.
@@ -136,6 +143,12 @@ router.post("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
   if (destacado !== undefined && typeof destacado !== "boolean") {
     return res.status(400).json({
       error: "El campo destacado debe ser booleano.",
+    });
+  }
+
+  if (!Number.isInteger(stock) || stock < 0 || stock > 5000) {
+    return res.status(400).json({
+      error: "El stock inicial debe ser un entero entre 0 y 5000.",
     });
   }
 
