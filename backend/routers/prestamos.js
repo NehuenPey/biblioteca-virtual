@@ -196,9 +196,10 @@ router.get(
             },
           },
         },
-        orderBy: {
-          fechaSolicitud: "desc",
-        },
+        orderBy: [
+          { fechaSolicitud: "desc" },
+          { id: "desc" },
+        ],
       });
 
       return res.status(200).json({
