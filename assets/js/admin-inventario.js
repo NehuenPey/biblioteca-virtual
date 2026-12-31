@@ -1,6 +1,13 @@
 const selectorLibroInventario = document.getElementById("inventario-libro");
 const busquedaLibroInventario = document.getElementById("inventario-busqueda-libro");
 const gridLibrosInventario = document.getElementById("inventario-libros-grid");
+const paginacionInventario = document.getElementById("inventario-paginacion");
+const resumenPaginacionInventario = document.getElementById("inventario-paginacion-resumen");
+const paginaActualInventario = document.getElementById("inventario-pagina-actual");
+const botonPaginaAnterior = document.getElementById("inventario-pagina-anterior");
+const botonPaginaSiguiente = document.getElementById("inventario-pagina-siguiente");
+const LIBROS_POR_PAGINA = 24;
+let paginaLibrosInventario = 1;
 const mensajeInventario = document.getElementById("inventario-mensaje");
 const detalleInventario = document.getElementById("inventario-detalle");
 const listaInventario = document.getElementById("inventario-lista");
@@ -79,13 +86,26 @@ function renderizarSelectorLibrosInventario() {
     normalizarBusquedaInventario(`${libro.titulo} ${libro.autor} ${libro.isbn || ""}`).includes(consulta)
   );
 
+  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / LIBROS_POR_PAGINA));
+  paginaLibrosInventario = Math.min(paginaLibrosInventario, totalPaginas);
+  const inicio = (paginaLibrosInventario - 1) * LIBROS_POR_PAGINA;
+  const librosVisibles = filtrados.slice(inicio, inicio + LIBROS_POR_PAGINA);
+
+  paginacionInventario.hidden = filtrados.length <= LIBROS_POR_PAGINA;
+  resumenPaginacionInventario.textContent = filtrados.length
+    ? `Mostrando ${inicio + 1}–${Math.min(inicio + LIBROS_POR_PAGINA, filtrados.length)} de ${filtrados.length} libros`
+    : "No hay libros para mostrar";
+  paginaActualInventario.textContent = `Página ${paginaLibrosInventario} de ${totalPaginas}`;
+  botonPaginaAnterior.disabled = paginaLibrosInventario <= 1;
+  botonPaginaSiguiente.disabled = paginaLibrosInventario >= totalPaginas;
+
   if (filtrados.length === 0) {
     gridLibrosInventario.replaceChildren(elementoInventario("p", "inventario-vacio", "No se encontraron libros con esa búsqueda."));
     return;
   }
 
   const fragmento = document.createDocumentFragment();
-  filtrados.forEach((libro) => {
+  librosVisibles.forEach((libro) => {
     const tarjeta = elementoInventario("button", "inventario-libro-opcion");
     tarjeta.type = "button";
     tarjeta.setAttribute("aria-pressed", String(libro.id === seleccion));
@@ -311,7 +331,21 @@ selectorLibroInventario.addEventListener("change", () => {
   renderizarSelectorLibrosInventario();
   cargarEjemplaresInventario();
 });
-busquedaLibroInventario.addEventListener("input", renderizarSelectorLibrosInventario);
+busquedaLibroInventario.addEventListener("input", () => {
+  paginaLibrosInventario = 1;
+  renderizarSelectorLibrosInventario();
+});
+botonPaginaAnterior.addEventListener("click", () => {
+  if (paginaLibrosInventario <= 1) return;
+  paginaLibrosInventario -= 1;
+  renderizarSelectorLibrosInventario();
+  gridLibrosInventario.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+botonPaginaSiguiente.addEventListener("click", () => {
+  paginaLibrosInventario += 1;
+  renderizarSelectorLibrosInventario();
+  gridLibrosInventario.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 filtroInventario.addEventListener("change", renderizarEjemplaresInventario);
 formularioStock.addEventListener("submit", guardarStockInventario);
 document.getElementById("inventario-actualizar").addEventListener("click", async () => {
