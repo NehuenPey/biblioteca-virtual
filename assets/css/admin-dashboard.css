@@ -130,3 +130,113 @@
   .dashboard-recientes .dashboard-panel-titulo>p{white-space:normal}
   .dashboard-libro-secundario{padding-left:40px}
 }
+
+
+/* Panel de estadísticas: pulido visual y accesibilidad */
+.dashboard-hero {
+  border: 1px solid rgba(38, 52, 74, .06);
+  box-shadow: var(--shadow);
+}
+.dashboard-hero h1 {
+  max-width: 820px;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+.dashboard-actualizar {
+  flex: 0 0 auto;
+  transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+}
+.dashboard-actualizar:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 7px 18px rgba(38, 52, 74, .14);
+}
+.dashboard-actualizar:focus-visible,
+.dashboard-flecha:focus-visible,
+.dashboard-pagina:focus-visible {
+  outline: 3px solid rgba(189, 113, 132, .35);
+  outline-offset: 3px;
+}
+.dashboard-actualizar:disabled {
+  transform: none;
+  box-shadow: none;
+}
+.dashboard-indicador,
+.dashboard-panel {
+  box-shadow: 0 7px 24px rgba(38, 52, 74, .035);
+}
+.dashboard-indicador {
+  min-height: 145px;
+  justify-content: space-between;
+}
+.dashboard-indicador strong {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.dashboard-indicador-alerta {
+  border-color: #efd8d4;
+  background: #fffaf9;
+}
+.dashboard-panel {
+  min-width: 0;
+}
+.dashboard-panel-titulo h2 {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.dashboard-estado {
+  line-height: 1.45;
+}
+.dashboard-estado span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dashboard-pagina {
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.dashboard-pagina:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--blue);
+  transform: translateY(-1px);
+}
+.dashboard-pagina:disabled {
+  opacity: .4;
+}
+.dashboard-resena-item,
+.dashboard-actividad-item {
+  min-width: 0;
+}
+.dashboard-resena-lector span,
+.dashboard-libro-secundario span {
+  overflow-wrap: anywhere;
+}
+.dashboard-actividad-detalle {
+  max-width: 150px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: right;
+}
+.dashboard-vacio {
+  padding: 28px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 13px;
+  background: #fbfaf8;
+}
+@media (max-width: 600px) {
+  .dashboard-indicador {
+    min-height: 125px;
+  }
+  .dashboard-actividad-detalle {
+    max-width: none;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-actualizar,
+  .dashboard-pagina {
+    transition: none;
+  }
+  .dashboard-actualizar:hover,
+  .dashboard-pagina:hover {
+    transform: none;
+  }
+}
