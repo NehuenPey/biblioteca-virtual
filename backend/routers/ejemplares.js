@@ -6,6 +6,7 @@ const verificarRol = require("../middlewares/verificarRol");
 const router = express.Router();
 
 const ESTADOS_PERMITIDOS = ["AVAILABLE", "MAINTENANCE", "RETIRED"];
+const ESTADOS_CON_PRESTAMO = ["PENDING", "APPROVED", "ACTIVE", "OVERDUE"];
 
 // POST /api/libros/:id/ejemplares
 // Registra un nuevo ejemplar para un libro.
@@ -95,7 +96,7 @@ router.put(
           where: { bookId, estado: { not: "RETIRED" } },
           select: {
             id: true, estado: true, codigoInventario: true,
-            loans: { where: { estado: { in: ESTADOS_CON_PRESTAMO } }, select: { id: true } },
+            loans: { where: { estado: { in: ESTADOS_CON_PRESTAMO } }, select: { id: true, estado: true } },
           },
           orderBy: { createdAt: "desc" },
         });
@@ -117,16 +118,18 @@ router.put(
         const retirar = totalActual - cantidad;
         if (disponibles.length < retirar) throw new Error("STOCK_NO_REDUCIBLE");
         const ids = disponibles.slice(0, retirar).map((copia) => copia.id);
-        await tx.bookCopy.updateMany({
+        const actualizacion = await tx.bookCopy.updateMany({
           where: { id: { in: ids }, estado: "AVAILABLE" },
           data: { estado: "RETIRED" },
         });
+        if (actualizacion.count !== retirar) throw new Error("INVENTARIO_CAMBIO");
         return { total: cantidad, agregados: 0, retirados: retirar };
       }, { isolationLevel: "Serializable" });
       return res.json({ mensaje: "Stock actualizado correctamente.", ...resultado });
     } catch (error) {
       if (error.message === "LIBRO_NO_EXISTE") return res.status(404).json({ error: "Libro no encontrado." });
       if (error.message === "STOCK_NO_REDUCIBLE") return res.status(409).json({ error: "No se puede reducir el stock: la cantidad solicitada dejaría fuera ejemplares prestados, reservados o en mantenimiento." });
+      if (error.message === "INVENTARIO_CAMBIO") return res.status(409).json({ error: "El inventario cambió durante la operación. Actualizá e intentá nuevamente." });
       if (error.code === "P2034") return res.status(409).json({ error: "El inventario cambió durante la operación. Actualizá e intentá nuevamente." });
       if (error.code === "P2002") return res.status(409).json({ error: "Se produjo una colisión de códigos de inventario. Actualizá e intentá nuevamente." });
       console.error("Error al ajustar stock:", error);
@@ -241,6 +244,10 @@ router.patch(
             throw new Error("EJEMPLAR_NO_EXISTE");
           }
 
+          if (ejemplar.estado === "RETIRED" && estado !== "RETIRED") {
+            throw new Error("EJEMPLAR_RETIRADO");
+          }
+
           const prestamosActivos = ejemplar.loans.filter((prestamo) =>
             ["ACTIVE", "OVERDUE"].includes(prestamo.estado),
           );
@@ -295,6 +302,10 @@ router.patch(
         return res.status(404).json({
           error: "Ejemplar no encontrado.",
         });
+      }
+
+      if (error.message === "EJEMPLAR_RETIRADO") {
+        return res.status(409).json({ error: "Un ejemplar retirado no se puede reactivar. Registrá una nueva copia si corresponde." });
       }
 
       if (error.message === "ESTADO_LOANED_INVALIDO") {
