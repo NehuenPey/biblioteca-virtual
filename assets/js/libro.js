@@ -197,13 +197,19 @@ function renderizarDetalleLibro(libro, usuario) {
   }
 
   imagen.alt = `Portada de ${libro.titulo || "libro"}`;
-
-  contenedorPortada.appendChild(imagen);
+  imagen.loading = "eager";
+  imagen.decoding = "async";
+  imagen.addEventListener("error", () => {
+    imagen.remove();
+    contenedorPortada.appendChild(crearElemento("span", "portada-sin-imagen", "Portada no disponible"));
+  }, { once: true });
+  if (imagen.src) contenedorPortada.appendChild(imagen);
+  else contenedorPortada.appendChild(crearElemento("span", "portada-sin-imagen", "Portada no disponible"));
 
   // Información del libro
   const informacion = crearElemento("article", "detalle-informacion");
 
-  const genero = crearElemento("span", "detalle-genero", libro.genero);
+  const genero = crearElemento("span", "detalle-genero", libro.genero || "Sin género");
 
   const titulo = crearElemento("h1", null, libro.titulo);
 
@@ -260,7 +266,7 @@ function renderizarDetalleLibro(libro, usuario) {
 
   const tituloSinopsis = crearElemento("h2", null, "Sinopsis");
 
-  const textoSinopsis = crearElemento("p", null, libro.sinopsis);
+  const textoSinopsis = crearElemento("p", null, libro.sinopsis?.trim() || "No hay una sinopsis disponible para este libro.");
 
   sinopsis.append(tituloSinopsis, textoSinopsis);
 
@@ -327,7 +333,13 @@ function crearTarjetaRelacionada(libro) {
   }
   imagen.alt = `Portada de ${libro.titulo || "libro"}`;
   imagen.loading = "lazy";
-  portada.appendChild(imagen);
+  imagen.decoding = "async";
+  imagen.addEventListener("error", () => {
+    imagen.remove();
+    portada.appendChild(crearElemento("span", "portada-sin-imagen", "Portada no disponible"));
+  }, { once: true });
+  if (imagen.src) portada.appendChild(imagen);
+  else portada.appendChild(crearElemento("span", "portada-sin-imagen", "Portada no disponible"));
 
   const informacion = crearElemento("div", "informacion-relacionada");
   informacion.append(
@@ -804,7 +816,7 @@ async function iniciarDetalleLibro() {
     renderizarDetalleLibro(libro, usuario);
   } catch (error) {
     console.error("No se pudo cargar el detalle del libro:", error);
-    mostrarErrorCarga(contenedorDetalle);
+    mostrarErrorCarga(contenedorDetalle, error.message || "No se pudo cargar el detalle del libro.");
   }
 }
 
