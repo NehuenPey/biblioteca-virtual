@@ -4,6 +4,7 @@ let paginaResenasActual = 1;
 let paginaActividadActual = 1;
 let paginaGenerosActual = 1;
 let paginaPopularesActual = 1;
+let solicitudDashboardActual = 0;
 
 function elementoDashboard(etiqueta, clase, texto) {
   const elemento = document.createElement(etiqueta);
@@ -41,7 +42,10 @@ function crearCarruselDashboard(contenedor, claseTrack) {
     siguiente.hidden = !hayDesborde;
   };
   track.addEventListener("scroll", track.actualizarFlechas);
-  window.addEventListener("resize", track.actualizarFlechas);
+  if ("ResizeObserver" in window) {
+    const observador = new ResizeObserver(track.actualizarFlechas);
+    observador.observe(track);
+  }
   return track;
 }
 
@@ -95,6 +99,7 @@ function renderizarPrestamosMensuales(meses) {
 }
 
 function renderizarGeneros(generos) {
+  paginaGenerosActual = Math.min(paginaGenerosActual, Math.max(1, Math.ceil(generos.length / 6)));
   const contenedor = document.getElementById("grafico-generos");
   const lista = elementoDashboard("div", "dashboard-lista-items");
   const inicio = (paginaGenerosActual - 1) * 6;
@@ -142,6 +147,7 @@ function renderizarEstados(indicadores) {
 }
 
 function renderizarPopulares(libros) {
+  paginaPopularesActual = Math.min(paginaPopularesActual, Math.max(1, Math.ceil(libros.length / 6)));
   const contenedor = document.getElementById("tabla-populares");
   const lista = elementoDashboard("div", "dashboard-lista-items");
   const inicio = (paginaPopularesActual - 1) * 6;
@@ -233,6 +239,7 @@ function renderizarActividad(actividad) {
 }
 
 async function cargarEstadisticas(paginaResenas = paginaResenasActual) {
+  const solicitud = ++solicitudDashboardActual;
   botonActualizarDashboard.disabled = true;
   botonActualizarDashboard.textContent = "Actualizando...";
   mostrarMensajeDashboard("Consultando los datos de la biblioteca...");
@@ -245,6 +252,7 @@ async function cargarEstadisticas(paginaResenas = paginaResenasActual) {
     const respuesta = await fetch("/api/estadisticas?paginaResenas=" + paginaResenas, {
       headers: { Authorization: "Bearer " + token },
     });
+    if (solicitud !== solicitudDashboardActual) return;
     if (respuesta.status === 401) {
       window.location.replace("login.html");
       return;
@@ -254,8 +262,12 @@ async function cargarEstadisticas(paginaResenas = paginaResenasActual) {
       window.setTimeout(() => window.location.replace("index.html"), 1800);
       return;
     }
-    const datos = await respuesta.json();
+    const datos = await respuesta.json().catch(() => ({}));
+    if (solicitud !== solicitudDashboardActual) return;
     if (!respuesta.ok) throw new Error(datos.error || "No se pudieron cargar las estadísticas.");
+    if (!datos.indicadores || !Array.isArray(datos.prestamosMensuales) || !Array.isArray(datos.generos) || !Array.isArray(datos.librosPopulares) || !Array.isArray(datos.actividad) || !datos.resenas || !Array.isArray(datos.resenas.items)) {
+      throw new Error("El servidor devolvió estadísticas incompletas. Actualizá la página o intentá nuevamente.");
+    }
     paginaResenasActual = datos.resenas?.pagina || 1;
     renderizarIndicadores(datos.indicadores);
     renderizarPrestamosMensuales(datos.prestamosMensuales);
@@ -266,11 +278,14 @@ async function cargarEstadisticas(paginaResenas = paginaResenasActual) {
     renderizarActividad(datos.actividad);
     mostrarMensajeDashboard("Datos actualizados correctamente.");
   } catch (error) {
+    if (solicitud !== solicitudDashboardActual) return;
     console.error("Error al cargar el dashboard:", error);
     mostrarMensajeDashboard(error.message || "No se pudieron cargar las estadísticas.", true);
   } finally {
-    botonActualizarDashboard.disabled = false;
-    botonActualizarDashboard.textContent = "Actualizar datos";
+    if (solicitud === solicitudDashboardActual) {
+      botonActualizarDashboard.disabled = false;
+      botonActualizarDashboard.textContent = "Actualizar datos";
+    }
   }
 }
 
