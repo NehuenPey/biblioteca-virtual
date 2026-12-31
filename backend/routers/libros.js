@@ -164,36 +164,44 @@ router.post("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
   }
 
   try {
-    const libro = await prisma.book.create({
-      data: {
-        titulo: titulo.trim(),
-        autor: autor.trim(),
-        editorial: editorial?.trim() || null,
-        isbn: isbn?.trim() || null,
-        genero: genero.trim(),
-        anio: anio ?? null,
-        sinopsis: sinopsis?.trim() || null,
-        portada: portada?.trim() || null,
-        destacado: destacado ?? false,
-      },
-      include: {
-        copies: {
-        select: {
-          estado: true,
-          loans: {
-            where: {
-              estado: {
-                in: ESTADOS_PRESTAMOS_ABIERTOS,
-              },
-            },
+    const libro = await prisma.$transaction(async (tx) => {
+      const creado = await tx.book.create({
+        data: {
+          titulo: titulo.trim(),
+          autor: autor.trim(),
+          editorial: editorial?.trim() || null,
+          isbn: isbn?.trim() || null,
+          genero: genero.trim(),
+          anio: anio ?? null,
+          sinopsis: sinopsis?.trim() || null,
+          portada: portada?.trim() || null,
+          destacado: destacado ?? false,
+        },
+      });
+      if (stock > 0) {
+        await tx.bookCopy.createMany({
+          data: Array.from({ length: stock }, (_, index) => ({
+            bookId: creado.id,
+            codigoInventario: `PAP-${creado.id}-${String(index + 1).padStart(4, "0")}`,
+            estado: "AVAILABLE",
+          })),
+        });
+      }
+      return tx.book.findUnique({
+        where: { id: creado.id },
+        include: {
+          copies: {
             select: {
-              id: true,
+              estado: true,
+              loans: {
+                where: { estado: { in: ESTADOS_PRESTAMOS_ABIERTOS } },
+                select: { id: true },
+              },
             },
           },
         },
-      },
-      },
-    });
+      });
+    }, { isolationLevel: "Serializable" });
 
     return res.status(201).json(formatearLibro(libro));
   } catch (error) {
