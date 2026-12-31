@@ -14,7 +14,7 @@ router.get("/", async (req, res) => {
     const parametroPagina = req.query.paginaResenas;
     const paginaResenas = parametroPagina === undefined
       ? 1
-      : typeof parametroPagina === "string" && /^[1-9]\\d*$/.test(parametroPagina) && Number.isSafeInteger(Number(parametroPagina))
+      : typeof parametroPagina === "string" && /^[1-9][0-9]*$/.test(parametroPagina) && Number.isSafeInteger(Number(parametroPagina))
         ? Number(parametroPagina)
         : null;
     if (paginaResenas === null) {
