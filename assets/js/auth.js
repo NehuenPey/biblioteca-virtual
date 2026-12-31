@@ -593,8 +593,19 @@ async function actualizarNavegacionAuth() {
     if (usuario.role === "ADMIN") {
       const enlaceAdmin = document.createElement("a");
       enlaceAdmin.href = "admin-prestamos.html";
-      enlaceAdmin.textContent = "Administración";
+      enlaceAdmin.textContent = "Préstamos";
+      if (window.location.pathname.endsWith("/admin-prestamos.html")) {
+        enlaceAdmin.classList.add("activo");
+      }
       panel.appendChild(enlaceAdmin);
+
+      const enlaceInventario = document.createElement("a");
+      enlaceInventario.href = "admin-inventario.html";
+      enlaceInventario.textContent = "Gestión de inventario";
+      if (window.location.pathname.endsWith("/admin-inventario.html")) {
+        enlaceInventario.classList.add("activo");
+      }
+      panel.appendChild(enlaceInventario);
 
       const enlaceEstadisticas = document.createElement("a");
       enlaceEstadisticas.href = "admin-estadisticas.html";
