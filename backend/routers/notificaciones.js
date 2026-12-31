@@ -9,16 +9,23 @@ router.use(verificarToken);
 // GET /api/notificaciones — lista paginada y contador de avisos no leídos.
 router.get("/", async (req, res) => {
   try {
-    const paginaSolicitada = Number.parseInt(req.query.pagina, 10) || 1;
-    const limiteSolicitado = Number.parseInt(req.query.limite, 10) || 10;
-    const pagina = Math.max(1, paginaSolicitada);
-    const limite = Math.min(50, Math.max(1, limiteSolicitado));
+    const leerParametro = (valor, predeterminado) => {
+      if (valor === undefined) return predeterminado;
+      if (typeof valor !== "string" || !/^[1-9]\\d*$/.test(valor)) return null;
+      const numero = Number(valor);
+      return Number.isSafeInteger(numero) ? numero : null;
+    };
+    const pagina = leerParametro(req.query.pagina, 1);
+    const limite = leerParametro(req.query.limite, 10);
+    if (pagina === null || limite === null || limite > 50) {
+      return res.status(400).json({ error: "Los parámetros de paginación no son válidos. Usá pagina >= 1 y limite entre 1 y 50." });
+    }
     const where = { userId: req.usuario.id };
 
     const [notificaciones, total, noLeidas] = await Promise.all([
       prisma.notification.findMany({
         where,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         skip: (pagina - 1) * limite,
         take: limite,
         select: {
