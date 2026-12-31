@@ -150,16 +150,27 @@ function normalizarTexto(valor = "") {
     .trim();
 }
 
-function mostrarEstado(mensaje, tipo = "info") {
+function mostrarEstado(mensaje, tipo = "info", permitirReintento = false) {
   const estado = document.createElement("p");
-
   estado.classList.add("estado-carga", `estado-${tipo}`);
   estado.textContent = mensaje;
+  estado.setAttribute("role", tipo === "error" ? "alert" : "status");
 
-  contenedorLibros.replaceChildren(estado);
+  if (!permitirReintento) {
+    contenedorLibros.replaceChildren(estado);
+    return;
+  }
+
+  const reintentar = document.createElement("button");
+  reintentar.type = "button";
+  reintentar.className = "boton-secundario";
+  reintentar.textContent = "Reintentar";
+  reintentar.addEventListener("click", iniciarCatalogo, { once: true });
+  contenedorLibros.replaceChildren(estado, reintentar);
 }
 
 function cargarOpcionesGenero(listaLibros) {
+  const generoSeleccionado = filtroGenero.value;
   const generos = [
     ...new Set(listaLibros.map((libro) => libro.genero).filter(Boolean)),
   ].sort((a, b) => a.localeCompare(b, "es"));
@@ -183,6 +194,7 @@ function cargarOpcionesGenero(listaLibros) {
   });
 
   filtroGenero.replaceChildren(fragmento);
+  filtroGenero.value = generos.includes(generoSeleccionado) ? generoSeleccionado : "";
 }
 
 function obtenerLibrosFiltrados() {
@@ -320,7 +332,7 @@ function crearTarjetaLibro(libro) {
   return tarjeta;
 }
 
-async function configurarAltaLibro() {
+function configurarAltaLibro() {
   if (
     obtenerUsuario()?.role !== "ADMIN" ||
     !resumenResultados?.parentElement ||
@@ -541,6 +553,7 @@ function abrirFormularioAltaLibro() {
 
       libros.push(resultado);
       if (totalLibros) totalLibros.textContent = String(libros.length);
+      cargarOpcionesGenero(libros);
       aplicarFiltros();
       modal.close();
       mostrarNotificacionGlobal(`Libro creado correctamente con ${resultado.stockTotal} ejemplares.`);
@@ -833,7 +846,7 @@ async function iniciarCatalogo() {
     aplicarEstadoURL();
   } catch (error) {
     console.error("Error al iniciar el catálogo:", error);
-    mostrarEstado("No se pudo cargar el catálogo. Intentá nuevamente.");
+    mostrarEstado("No se pudo cargar el catálogo. Comprobá la conexión e intentá nuevamente.", "error", true);
     resumenResultados.textContent = "Error al cargar los libros.";
   }
 }
