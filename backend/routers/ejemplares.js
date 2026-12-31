@@ -173,6 +173,7 @@ router.get("/libros/:id/ejemplares", async (req, res) => {
         },
         select: {
           id: true,
+          estado: true,
         },
       },
     },
@@ -184,24 +185,31 @@ router.get("/libros/:id/ejemplares", async (req, res) => {
   const ejemplaresFormateados = ejemplares.map(({ loans, ...ejemplar }) => ({
     ...ejemplar,
     disponible: ejemplar.estado === "AVAILABLE" && loans.length === 0,
+    prestamoAbierto: loans.length > 0,
+    estadoPrestamoAbierto: loans[0]?.estado ?? null,
   }));
 
   const stockDisponible = ejemplaresFormateados.filter((item) => item.disponible).length;
-  const stockPrestado = ejemplaresFormateados.filter((item) => item.estado === "LOANED").length;
+  const stockReservado = ejemplaresFormateados.filter((item) =>
+    item.estado === "AVAILABLE" && ["PENDING", "APPROVED"].includes(item.estadoPrestamoAbierto),
+  ).length;
+  const stockPrestado = ejemplaresFormateados.filter((item) =>
+    item.estado === "LOANED" || ["ACTIVE", "OVERDUE"].includes(item.estadoPrestamoAbierto),
+  ).length;
   const stockMantenimiento = ejemplaresFormateados.filter((item) => item.estado === "MAINTENANCE").length;
   const stockTotal = ejemplaresFormateados.filter((item) => item.estado !== "RETIRED").length;
   return res.json({
     libroId: bookId,
-    total: ejemplaresFormateados.length,
+    total: stockTotal,
+    ejemplaresRegistrados: ejemplaresFormateados.length,
     stockTotal,
     stockDisponible,
+    stockReservado,
     stockPrestado,
     stockMantenimiento,
     ejemplares: ejemplaresFormateados,
   });
 });
-
-const ESTADOS_CON_PRESTAMO = ["PENDING", "APPROVED", "ACTIVE", "OVERDUE"];
 
 // PATCH /api/ejemplares/:id/estado
 // Actualiza el estado de un ejemplar respetando sus préstamos.
