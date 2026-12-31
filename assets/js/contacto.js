@@ -4,7 +4,6 @@ const mensajeFormulario = document.getElementById("mensaje-formulario");
 
 const nombre = document.getElementById("nombre");
 const email = document.getElementById("email");
-const socio = document.getElementById("socio");
 const consulta = document.getElementById("consulta");
 const mensaje = document.getElementById("mensaje");
 
@@ -39,7 +38,6 @@ function validarFormulario() {
 
   limpiarError("nombre");
   limpiarError("email");
-  limpiarError("socio");
   limpiarError("consulta");
   limpiarError("mensaje");
 
@@ -61,12 +59,6 @@ function validarFormulario() {
     formularioValido = false;
   } else if (!validarEmail(email.value.trim())) {
     mostrarError("email", "Ingresá un email válido.");
-    formularioValido = false;
-  }
-
-  // SOCIO
-  if (socio.value.trim() === "") {
-    mostrarError("socio", "Ingresá tu número de socio.");
     formularioValido = false;
   }
 
@@ -97,7 +89,6 @@ if (formulario) {
       !mensajeFormulario ||
       !nombre ||
       !email ||
-      !socio ||
       !consulta ||
       !mensaje
     ) {
