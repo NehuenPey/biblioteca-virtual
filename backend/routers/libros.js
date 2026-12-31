@@ -26,9 +26,11 @@ function formatearLibro(libro) {
     destacado: libro.destacado,
     sinopsis: libro.sinopsis,
     portada: libro.portada,
+    stockRegistrado: copias.length,
     stockTotal: copias.filter((copia) => copia.estado !== "RETIRED").length,
     stockDisponible: disponibles,
-    stockPrestado: copias.filter((copia) => ["LOANED"].includes(copia.estado)).length,
+    stockReservado: copias.filter((copia) => copia.estado === "AVAILABLE" && copia.loans.some((prestamo) => ["PENDING", "APPROVED"].includes(prestamo.estado))).length,
+    stockPrestado: copias.filter((copia) => copia.estado === "LOANED" || copia.loans.some((prestamo) => ["ACTIVE", "OVERDUE"].includes(prestamo.estado))).length,
     stockMantenimiento: copias.filter((copia) => copia.estado === "MAINTENANCE").length,
     disponible: disponibles > 0,
   };
@@ -50,6 +52,7 @@ router.get("/", async (req, res) => {
             },
             select: {
               id: true,
+              estado: true,
             },
           },
         },
