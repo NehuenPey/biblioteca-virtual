@@ -1,6 +1,4 @@
-const ventanas = new Map();
-
-function limpiarVentanasExpiradas(ahora) {
+function limpiarVentanasExpiradas(ventanas, ahora) {
   for (const [clave, ventana] of ventanas) {
     if (ventana.resetAt <= ahora) ventanas.delete(clave);
   }
@@ -19,6 +17,12 @@ function crearRateLimiter({
   if (!Number.isInteger(max) || max < 1) {
     throw new Error("max debe ser un entero positivo.");
   }
+  if (!Number.isInteger(maxEntries) || maxEntries < 1) {
+    throw new Error("maxEntries debe ser un entero positivo.");
+  }
+
+  // Cada limitador mantiene su propia ventana para no mezclar políticas.
+  const ventanas = new Map();
 
   return (req, res, next) => {
     const ahora = now();
@@ -33,7 +37,7 @@ function crearRateLimiter({
     ventana.count += 1;
 
     if (ventanas.size > maxEntries) {
-      limpiarVentanasExpiradas(ahora);
+      limpiarVentanasExpiradas(ventanas, ahora);
       while (ventanas.size > maxEntries) {
         ventanas.delete(ventanas.keys().next().value);
       }
