@@ -228,12 +228,22 @@ function ordenarLibros(lista) {
   const orden = ordenCatalogo.value;
   const copia = [...lista];
 
+  const compararTitulo = (a, b) => a.titulo.localeCompare(b.titulo, "es");
+  const compararAnio = (a, b, descendente = false) => {
+    const anioA = Number(a.anio) || null;
+    const anioB = Number(b.anio) || null;
+    if (anioA === null && anioB === null) return compararTitulo(a, b);
+    if (anioA === null) return 1;
+    if (anioB === null) return -1;
+    return (descendente ? anioB - anioA : anioA - anioB) || compararTitulo(a, b);
+  };
+
   const comparadores = {
-    "titulo-asc": (a, b) => a.titulo.localeCompare(b.titulo, "es"),
-    "titulo-desc": (a, b) => b.titulo.localeCompare(a.titulo, "es"),
-    "autor-asc": (a, b) => a.autor.localeCompare(b.autor, "es"),
-    "anio-desc": (a, b) => Number(b.anio) - Number(a.anio),
-    "anio-asc": (a, b) => Number(a.anio) - Number(b.anio),
+    "titulo-asc": compararTitulo,
+    "titulo-desc": (a, b) => compararTitulo(b, a),
+    "autor-asc": (a, b) => a.autor.localeCompare(b.autor, "es") || compararTitulo(a, b),
+    "anio-desc": (a, b) => compararAnio(a, b, true),
+    "anio-asc": (a, b) => compararAnio(a, b),
   };
 
   return copia.sort(comparadores[orden] || comparadores["titulo-asc"]);
