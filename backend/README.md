@@ -60,6 +60,19 @@ El sitio queda disponible en `http://localhost:4000` (o en el puerto definido po
 
 El endpoint `GET /api/prestamos` admite `page`, `limit` (máximo 50) y `estado`. El filtrado, el conteo y la paginación se realizan en PostgreSQL; la respuesta incluye `total`, `page`, `limit`, `totalPages` y `prestamos`.
 
+## Integridad de préstamos en PostgreSQL
+
+La migración `20261231110000_harden_loan_integrity` aplica estas garantías:
+
+- Un ejemplar no puede tener más de un préstamo abierto (`PENDING`, `APPROVED`, `ACTIVE` u `OVERDUE`). Los estados `REJECTED`, `CANCELLED` y `RETURNED` no bloquean nuevas solicitudes.
+- La fecha de vencimiento no puede ser anterior a la fecha de entrega.
+- La fecha de devolución requiere una fecha de entrega y no puede ser anterior a ella.
+- Un préstamo `RETURNED` debe tener registradas las fechas de entrega y devolución.
+
+Antes de crear el índice y los CHECK, la migración audita los registros existentes y se detiene con los IDs afectados si encuentra conflictos. No borra ni corrige datos automáticamente. Resolver cualquier conflicto de forma explícita y volver a ejecutar `npm run db:deploy`.
+
+El índice parcial se define en SQL porque Prisma Schema no representa índices parciales. Las transacciones de creación y cambio de estado de préstamos usan aislamiento `Serializable`; los conflictos de serialización se responden como HTTP 409 para que el cliente pueda reintentar.
+
 ## Configuración de Prisma
 
 La configuración de Prisma CLI está centralizada en `prisma.config.ts`. El archivo carga las variables de `.env`, define el schema, las migraciones y el comando de seed. Esto evita depender de la propiedad obsoleta `package.json#prisma`.
