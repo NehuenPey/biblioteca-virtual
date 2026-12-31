@@ -65,7 +65,7 @@ function estadoEjemplar(ejemplar) {
 
 function actualizarResumenGlobal() {
   const totalLibros = librosInventario.length;
-  const totalCopias = librosInventario.reduce((sum, libro) => sum + Number(libro.stockTotal || 0), 0);
+  const totalCopias = librosInventario.reduce((sum, libro) => sum + Number(libro.stockRegistrado ?? libro.stockTotal ?? 0), 0);
   const disponibles = librosInventario.reduce((sum, libro) => sum + Number(libro.stockDisponible || 0), 0);
   document.getElementById("inventario-total-libros").textContent = String(totalLibros);
   document.getElementById("inventario-total-copias").textContent = String(totalCopias);
@@ -169,7 +169,7 @@ async function cargarEjemplaresInventario() {
     document.getElementById("inventario-autor").textContent = libro.autor;
     document.getElementById("inventario-stock-total").textContent = String(datos.stockTotal ?? libro.stockTotal ?? 0);
     document.getElementById("inventario-stock-desglose").textContent =
-      `${datos.stockDisponible ?? 0} disponibles · ${datos.stockPrestado ?? 0} prestados · ${datos.stockMantenimiento ?? 0} en mantenimiento`;
+      `${datos.stockDisponible ?? 0} disponibles · ${datos.stockReservado ?? 0} reservados · ${datos.stockPrestado ?? 0} prestados · ${datos.stockMantenimiento ?? 0} en mantenimiento`;
     document.getElementById("inventario-stock-objetivo").value = String(datos.stockTotal ?? libro.stockTotal ?? 0);
     renderizarEjemplaresInventario();
     mostrarMensajeInventario("");
