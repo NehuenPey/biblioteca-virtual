@@ -60,7 +60,9 @@ El sitio queda disponible en `http://localhost:4000` (o en el puerto definido po
 
 - El alta de libros es exclusiva de ADMIN y acepta un stock inicial entero entre 0 y 5000. La creación del libro y sus ejemplares se realiza en una única transacción.
 - Cada ejemplar se registra como `BookCopy`, con código de inventario individual. El stock no es un contador independiente.
-- `GET /api/libros` y `GET /api/libros/:id` informan `stockTotal`, `stockDisponible`, `stockPrestado` y `stockMantenimiento`.
+- `GET /api/libros` y `GET /api/libros/:id` informan `stockRegistrado` (incluye retirados), `stockTotal` (no retirados), `stockDisponible`, `stockReservado`, `stockPrestado` y `stockMantenimiento`.
+- `GET /api/libros/:id/ejemplares` diferencia las solicitudes abiertas y devuelve `estadoPrestamoAbierto`; la pantalla `admin-inventario.html` permite filtrar copias, actualizar el stock y cambiar estados permitidos sin interferir con préstamos abiertos.
+- Los ejemplares retirados son terminales: no se reactivan; para reponer una unidad se registra una copia nueva.
 - `PUT /api/libros/:id/stock` recibe `{ "cantidad": n }`. Al aumentar, crea ejemplares nuevos. Al reducir, solo retira ejemplares disponibles; nunca modifica ejemplares prestados ni elimina historial. Si no hay suficientes disponibles, responde HTTP 409.
 - El catálogo muestra «Últimas 10 unidades» cuando quedan entre 1 y 10 ejemplares disponibles. El detalle muestra stock total y disponible.
 - El formulario administrativo admite portadas JPG, PNG y WebP de hasta 1 MB. El backend valida el tipo declarado, la firma binaria y el tamaño antes de persistir la imagen como data URL en PostgreSQL. La validación también se aplica al endpoint de edición. Es una solución simple para el tamaño actual del proyecto; para una biblioteca de gran escala conviene migrar a almacenamiento de objetos (S3/Cloudinary u otro) y guardar solo la URL.
