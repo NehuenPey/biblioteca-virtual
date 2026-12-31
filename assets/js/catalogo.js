@@ -320,7 +320,142 @@ function crearTarjetaLibro(libro) {
   return tarjeta;
 }
 
-async function gestionarFavorito(bookId, boton) {
+async function configurarAltaLibro() {
+  if (obtenerUsuario()?.role !== "ADMIN" || document.getElementById("boton-agregar-libro")) return;
+  const boton = document.createElement("button");
+  boton.id = "boton-agregar-libro";
+  boton.type = "button";
+  boton.className = "boton-principal boton-agregar-libro";
+  boton.textContent = "Agregar libro";
+  boton.addEventListener("click", abrirFormularioAltaLibro);
+  resumenResultados.parentElement.appendChild(boton);
+}
+
+function abrirFormularioAltaLibro() {
+  document.getElementById("modal-alta-libro")?.remove();
+  const modal = document.createElement("dialog");
+  modal.id = "modal-alta-libro";
+  modal.className = "modal-editor-libro";
+  const form = document.createElement("form");
+  form.className = "editor-libro-formulario";
+  const titulo = document.createElement("h2");
+  titulo.textContent = "Agregar un libro";
+  const campos = [
+    ["Título", "titulo", "text", true],
+    ["Autor", "autor", "text", true],
+    ["Género", "genero", "text", true],
+    ["Editorial", "editorial", "text", false],
+    ["ISBN", "isbn", "text", false],
+    ["Año", "anio", "number", false],
+    ["Stock inicial", "stock", "number", true],
+  ];
+  campos.forEach(([label, name, type, required]) => {
+    const grupo = document.createElement("label");
+    grupo.className = "editor-libro-campo";
+    const texto = document.createElement("span");
+    texto.textContent = label;
+    const input = document.createElement("input");
+    input.name = name;
+    input.type = type;
+    input.required = required;
+    if (name === "stock") { input.min = "0"; input.max = "5000"; input.value = "1"; }
+    if (name === "anio") { input.min = "0"; input.step = "1"; }
+    grupo.append(texto, input);
+    form.appendChild(grupo);
+  });
+  const sinopsis = document.createElement("label");
+  sinopsis.className = "editor-libro-campo";
+  sinopsis.textContent = "Sinopsis";
+  const area = document.createElement("textarea");
+  area.name = "sinopsis";
+  sinopsis.appendChild(area);
+  form.appendChild(sinopsis);
+  const portada = document.createElement("label");
+  portada.className = "editor-libro-campo";
+  const portadaTexto = document.createElement("span");
+  portadaTexto.textContent = "Portada (imagen desde tu PC, JPG/PNG/WebP, máximo 1 MB)";
+  const archivo = document.createElement("input");
+  archivo.type = "file";
+  archivo.accept = "image/jpeg,image/png,image/webp";
+  portada.append(portadaTexto, archivo);
+  form.appendChild(portada);
+  const preview = document.createElement("img");
+  preview.className = "alta-libro-preview";
+  preview.alt = "Vista previa de la portada";
+  preview.hidden = true;
+  form.appendChild(preview);
+  let portadaData = null;
+  archivo.addEventListener("change", () => {
+    const file = archivo.files?.[0];
+    portadaData = null;
+    preview.hidden = true;
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 1024 * 1024) {
+      archivo.value = "";
+      mostrarNotificacionGlobal("Elegí una imagen JPG, PNG o WebP de hasta 1 MB.", "error");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => { portadaData = String(reader.result); preview.src = portadaData; preview.hidden = false; };
+    reader.onerror = () => mostrarNotificacionGlobal("No se pudo leer la imagen.", "error");
+    reader.readAsDataURL(file);
+  });
+  const mensaje = document.createElement("p");
+  mensaje.className = "editor-libro-mensaje";
+  mensaje.setAttribute("role", "status");
+  const acciones = document.createElement("div");
+  acciones.className = "editor-libro-acciones";
+  const cancelar = document.createElement("button");
+  cancelar.type = "button";
+  cancelar.className = "boton-secundario";
+  cancelar.textContent = "Cancelar";
+  cancelar.addEventListener("click", () => modal.close());
+  const guardar = document.createElement("button");
+  guardar.type = "submit";
+  guardar.className = "boton-principal";
+  guardar.textContent = "Crear libro";
+  acciones.append(cancelar, guardar);
+  form.prepend(titulo);
+  form.append(mensaje, acciones);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const token = obtenerToken();
+    if (!token) { mensaje.textContent = "Tu sesión expiró. Iniciá sesión nuevamente."; return; }
+    const datos = Object.fromEntries(new FormData(form).entries());
+    datos.anio = datos.anio ? Number(datos.anio) : null;
+    datos.stock = Number(datos.stock);
+    datos.portada = portadaData;
+    for (const key of ["editorial", "isbn", "sinopsis"]) datos[key] = datos[key]?.trim() || null;
+    guardar.disabled = true;
+    guardar.textContent = "Creando...";
+    try {
+      const response = await fetch("/api/libros", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(datos),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se pudo crear el libro.");
+      libros.push(result);
+      modal.close();
+      aplicarFiltros();
+      totalLibros.textContent = String(libros.length);
+      mostrarNotificacionGlobal(`Libro creado con ${result.stockTotal} ejemplares.`);
+    } catch (error) {
+      mensaje.textContent = error.message;
+      mensaje.classList.add("editor-libro-mensaje-error");
+      guardar.disabled = false;
+      guardar.textContent = "Crear libro";
+    }
+  });
+  modal.appendChild(form);
+  modal.addEventListener("click", (event) => { if (event.target === modal) modal.close(); });
+  document.body.appendChild(modal);
+  modal.showModal();
+}
+
+function gestionarFavorito(bookId, boton) {
   const token = obtenerToken();
 
   if (!token) {
@@ -581,6 +716,7 @@ async function iniciarCatalogo() {
     cargarOpcionesGenero(librosCargados);
 
     await cargarFavoritosUsuario();
+    configurarAltaLibro();
 
     aplicarEstadoURL();
   } catch (error) {
