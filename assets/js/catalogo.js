@@ -455,7 +455,7 @@ function abrirFormularioAltaLibro() {
   modal.showModal();
 }
 
-function gestionarFavorito(bookId, boton) {
+async function gestionarFavorito(bookId, boton) {
   const token = obtenerToken();
 
   if (!token) {
