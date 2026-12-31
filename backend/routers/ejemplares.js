@@ -75,6 +75,66 @@ router.post(
   },
 );
 
+// PUT /api/libros/:id/stock
+// Ajusta el total de ejemplares activos sin alterar ejemplares prestados ni su historial.
+router.put(
+  "/libros/:id/stock",
+  verificarToken,
+  verificarRol("ADMIN"),
+  async (req, res) => {
+    const { id: bookId } = req.params;
+    const { cantidad } = req.body ?? {};
+    if (!Number.isInteger(cantidad) || cantidad < 0 || cantidad > 5000) {
+      return res.status(400).json({ error: "La cantidad debe ser un entero entre 0 y 5000." });
+    }
+    try {
+      const resultado = await prisma.$transaction(async (tx) => {
+        const libro = await tx.book.findUnique({ where: { id: bookId }, select: { id: true } });
+        if (!libro) throw new Error("LIBRO_NO_EXISTE");
+        const copias = await tx.bookCopy.findMany({
+          where: { bookId, estado: { not: "RETIRED" } },
+          select: {
+            id: true, estado: true, codigoInventario: true,
+            loans: { where: { estado: { in: ESTADOS_CON_PRESTAMO } }, select: { id: true } },
+          },
+          orderBy: { createdAt: "desc" },
+        });
+        const totalActual = copias.length;
+        if (cantidad === totalActual) return { total: totalActual, agregados: 0, retirados: 0 };
+        if (cantidad > totalActual) {
+          const faltan = cantidad - totalActual;
+          const existentes = await tx.bookCopy.count({ where: { bookId } });
+          await tx.bookCopy.createMany({
+            data: Array.from({ length: faltan }, (_, index) => ({
+              bookId,
+              codigoInventario: `PAP-${bookId}-${String(existentes + index + 1).padStart(4, "0")}`,
+              estado: "AVAILABLE",
+            })),
+          });
+          return { total: cantidad, agregados: faltan, retirados: 0 };
+        }
+        const disponibles = copias.filter((copia) => copia.estado === "AVAILABLE" && copia.loans.length === 0);
+        const retirar = totalActual - cantidad;
+        if (disponibles.length < retirar) throw new Error("STOCK_NO_REDUCIBLE");
+        const ids = disponibles.slice(0, retirar).map((copia) => copia.id);
+        await tx.bookCopy.updateMany({
+          where: { id: { in: ids }, estado: "AVAILABLE" },
+          data: { estado: "RETIRED" },
+        });
+        return { total: cantidad, agregados: 0, retirados: retirar };
+      }, { isolationLevel: "Serializable" });
+      return res.json({ mensaje: "Stock actualizado correctamente.", ...resultado });
+    } catch (error) {
+      if (error.message === "LIBRO_NO_EXISTE") return res.status(404).json({ error: "Libro no encontrado." });
+      if (error.message === "STOCK_NO_REDUCIBLE") return res.status(409).json({ error: "No se puede reducir el stock: la cantidad solicitada dejaría fuera ejemplares prestados, reservados o en mantenimiento." });
+      if (error.code === "P2034") return res.status(409).json({ error: "El inventario cambió durante la operación. Actualizá e intentá nuevamente." });
+      if (error.code === "P2002") return res.status(409).json({ error: "Se produjo una colisión de códigos de inventario. Actualizá e intentá nuevamente." });
+      console.error("Error al ajustar stock:", error);
+      return res.status(500).json({ error: "No se pudo actualizar el stock." });
+    }
+  },
+);
+
 // GET /api/libros/:id/ejemplares
 // Obtiene todos los ejemplares asociados a un libro.
 router.get("/libros/:id/ejemplares", async (req, res) => {
@@ -123,9 +183,17 @@ router.get("/libros/:id/ejemplares", async (req, res) => {
     disponible: ejemplar.estado === "AVAILABLE" && loans.length === 0,
   }));
 
+  const stockDisponible = ejemplaresFormateados.filter((item) => item.disponible).length;
+  const stockPrestado = ejemplaresFormateados.filter((item) => item.estado === "LOANED").length;
+  const stockMantenimiento = ejemplaresFormateados.filter((item) => item.estado === "MAINTENANCE").length;
+  const stockTotal = ejemplaresFormateados.filter((item) => item.estado !== "RETIRED").length;
   return res.json({
     libroId: bookId,
     total: ejemplaresFormateados.length,
+    stockTotal,
+    stockDisponible,
+    stockPrestado,
+    stockMantenimiento,
     ejemplares: ejemplaresFormateados,
   });
 });
