@@ -92,18 +92,18 @@ router.get("/", async (req, res) => {
       prisma.user.findMany({
         where: { role: "READER" },
         take: 50,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         select: { id: true, nombre: true, apellido: true, createdAt: true },
       }),
       prisma.review.findMany({
         skip: (paginaResenas - 1) * resenasPorPagina,
         take: resenasPorPagina,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         select: { id: true, calificacion: true, comentario: true, createdAt: true, user: { select: { nombre: true, apellido: true } }, book: { select: { titulo: true } } },
       }),
       prisma.review.findMany({
         take: 50,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         select: { id: true, calificacion: true, createdAt: true, user: { select: { nombre: true, apellido: true } }, book: { select: { titulo: true } } },
       }),
     ]);
@@ -177,7 +177,7 @@ router.get("/", async (req, res) => {
         detalle: `${item.calificacion}/5 estrellas`,
       })),
     ]
-      .sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+      .sort((a, b) => new Date(b.fecha) - new Date(a.fecha) || a.id.localeCompare(b.id));
 
     return res.status(200).json({
       indicadores: {
