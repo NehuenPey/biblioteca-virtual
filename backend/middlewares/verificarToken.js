@@ -38,6 +38,7 @@ const verificarToken = async (req, res, next) => {
         email: true,
         role: true,
         activo: true,
+        createdAt: true,
       },
     });
 
@@ -53,6 +54,7 @@ const verificarToken = async (req, res, next) => {
       apellido: usuario.apellido,
       email: usuario.email,
       role: usuario.role,
+      createdAt: usuario.createdAt,
     };
 
     next();
