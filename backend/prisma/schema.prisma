@@ -94,7 +94,7 @@ model BookCopy {
   @@index([estado])
 }
 
-// La unicidad parcial de préstamos abiertos y los CHECK de fechas se gestionan
+// La unicidad parcial de préstamos abiertos y los CHECK de devolución se gestionan
 // mediante migraciones SQL (Prisma Schema no representa estos índices parciales/CHECK).
 model Loan {
   id                 String     @id @default(cuid())
