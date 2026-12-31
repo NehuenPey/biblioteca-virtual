@@ -242,10 +242,10 @@ function crearTarjetaLibro(libro) {
 
   const imagen = document.createElement("img");
 
-  if (
-    typeof libro.portada === "string" &&
-    libro.portada.startsWith("/assets/img/")
-  ) {
+  if (typeof libro.portada === "string" &&
+      (libro.portada.startsWith("/assets/img/") ||
+       libro.portada.startsWith("https://") ||
+       libro.portada.startsWith("data:image/"))) {
     imagen.src = libro.portada;
   }
 
@@ -279,7 +279,16 @@ function crearTarjetaLibro(libro) {
     estado.textContent = "No disponible";
   }
 
-  informacion.append(titulo, autor, genero, estado);
+  const stock = document.createElement("p");
+  stock.classList.add("stock-libro");
+  stock.textContent = `${Number(libro.stockDisponible || 0)} ejemplares disponibles`;
+  if (Number(libro.stockDisponible || 0) > 0 && Number(libro.stockDisponible || 0) <= 10) {
+    const alertaStock = document.createElement("span");
+    alertaStock.className = "etiqueta-ultimas-unidades";
+    alertaStock.textContent = "Últimas 10 unidades";
+    informacion.appendChild(alertaStock);
+  }
+  informacion.append(titulo, autor, genero, estado, stock);
   enlace.append(contenedorPortada, informacion);
   tarjeta.appendChild(enlace);
 
