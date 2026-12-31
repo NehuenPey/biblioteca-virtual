@@ -51,6 +51,7 @@ const FRONTEND_PAGES = [
   "login.html",
   "registro.html",
   "admin-prestamos.html",
+  "admin-inventario.html",
   "admin-estadisticas.html",
   "favoritos.html",
 ];
