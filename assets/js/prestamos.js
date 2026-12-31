@@ -165,11 +165,17 @@ function crearTarjetaLibro(grupo) {
 
   if (
     typeof libro.portada === "string" &&
-    libro.portada.startsWith("/assets/img/")
+    (libro.portada.startsWith("/assets/img/") || libro.portada.startsWith("https://"))
   ) {
     imagen.src = libro.portada;
   }
   imagen.alt = `Portada de ${libro.titulo || "libro"}`;
+  imagen.loading = "lazy";
+  imagen.decoding = "async";
+  imagen.addEventListener("error", () => {
+    imagen.remove();
+    portada.appendChild(crearElementoPrestamo("span", "portada-sin-imagen", "Portada no disponible"));
+  }, { once: true });
   portada.appendChild(imagen);
 
   const informacion = crearElementoPrestamo("div", "informacion-prestamo");
@@ -278,7 +284,7 @@ async function cancelarPrestamo(prestamoId, boton) {
         headers: { Authorization: `Bearer ${token}` },
       },
     );
-    const datos = await respuesta.json();
+    const datos = await respuesta.json().catch(() => ({}));
 
     if (respuesta.status === 401) {
       cerrarSesion();
@@ -323,7 +329,7 @@ async function cargarMisPrestamos() {
   const respuesta = await fetch("/api/prestamos/mis-prestamos", {
     headers: { Authorization: `Bearer ${token}` },
   });
-  const datos = await respuesta.json();
+  const datos = await respuesta.json().catch(() => ({}));
 
   if (respuesta.status === 401 || respuesta.status === 403) {
     cerrarSesion();
