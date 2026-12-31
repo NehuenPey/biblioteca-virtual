@@ -2911,3 +2911,21 @@ main {
   .inventario-resumen article { padding: 14px; }
   .inventario-resumen strong { font-size: 1.5rem; }
 }
+
+.portada-sin-imagen {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  padding: 18px;
+  color: rgba(38, 52, 74, .68);
+  font-size: .78rem;
+  font-weight: 700;
+  text-align: center;
+  border: 1px dashed rgba(38, 52, 74, .24);
+  border-radius: 12px;
+}
+.boton-secundario:focus-visible {
+  outline: 3px solid rgba(189, 113, 132, .35);
+  outline-offset: 3px;
+}
