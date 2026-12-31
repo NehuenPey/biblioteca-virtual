@@ -4,6 +4,7 @@ let ejemplarDisponibleId = null;
 let solicitudEnProceso = false;
 let libroEsFavorito = false;
 let prestamoCancelableId = null;
+let inventarioLibro = { stockTotal: 0, stockDisponible: 0, stockPrestado: 0 };
 
 function obtenerIdLibro() {
   const parametros = new URLSearchParams(window.location.search);
@@ -62,6 +63,12 @@ async function obtenerEjemplarDisponible(libroId) {
     throw new Error("La respuesta de ejemplares no es válida.");
   }
 
+  inventarioLibro = {
+    stockTotal: Number(datos.stockTotal ?? datos.total ?? 0),
+    stockDisponible: Number(datos.stockDisponible ?? datos.ejemplares.filter((item) => item.disponible).length),
+    stockPrestado: Number(datos.stockPrestado ?? 0),
+    stockMantenimiento: Number(datos.stockMantenimiento ?? 0),
+  };
   return (
     datos.ejemplares.find((ejemplar) => ejemplar.disponible === true) ?? null
   );
@@ -173,7 +180,7 @@ function mostrarMensajePrestamo(mensaje, tipo = "") {
 }
 
 function renderizarDetalleLibro(libro, usuario) {
-  const disponible = Boolean(ejemplarDisponibleId);
+  const disponible = inventarioLibro.stockDisponible > 0 && Boolean(ejemplarDisponibleId);
 
   const detalle = crearElemento("div", "detalle-contenido");
 
@@ -182,10 +189,10 @@ function renderizarDetalleLibro(libro, usuario) {
 
   const imagen = document.createElement("img");
 
-  if (
-    typeof libro.portada === "string" &&
-    libro.portada.startsWith("/assets/img/")
-  ) {
+  if (typeof libro.portada === "string" &&
+      (libro.portada.startsWith("/assets/img/") ||
+       libro.portada.startsWith("https://") ||
+       libro.portada.startsWith("data:image/"))) {
     imagen.src = libro.portada;
   }
 
@@ -236,7 +243,17 @@ function renderizarDetalleLibro(libro, usuario) {
 
   estado.append(etiquetaEstado, valorEstado);
 
-  datos.append(anio, editorial, isbn, estado);
+  const stock = crearElemento("p", "detalle-dato");
+  stock.append(
+    crearElemento("strong", null, "Ejemplares disponibles: "),
+    document.createTextNode(String(inventarioLibro.stockDisponible)),
+  );
+  const totalStock = crearElemento("p", "detalle-dato");
+  totalStock.append(
+    crearElemento("strong", null, "Stock total: "),
+    document.createTextNode(String(inventarioLibro.stockTotal)),
+  );
+  datos.append(anio, editorial, isbn, estado, stock, totalStock);
 
   // Sinopsis
   const sinopsis = crearElemento("section", "detalle-sinopsis");
@@ -302,10 +319,10 @@ function crearTarjetaRelacionada(libro) {
 
   const portada = crearElemento("div", "portada-relacionada");
   const imagen = document.createElement("img");
-  if (
-    typeof libro.portada === "string" &&
-    libro.portada.startsWith("/assets/img/")
-  ) {
+  if (typeof libro.portada === "string" &&
+      (libro.portada.startsWith("/assets/img/") ||
+       libro.portada.startsWith("https://") ||
+       libro.portada.startsWith("data:image/"))) {
     imagen.src = libro.portada;
   }
   imagen.alt = `Portada de ${libro.titulo || "libro"}`;
