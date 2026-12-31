@@ -50,7 +50,12 @@ router.get("/", async (req, res) => {
     ] = await Promise.all([
       prisma.book.count(),
       prisma.bookCopy.count(),
-      prisma.bookCopy.count({ where: { estado: "AVAILABLE" } }),
+      prisma.bookCopy.count({
+        where: {
+          estado: "AVAILABLE",
+          loans: { none: { estado: { in: ["PENDING", "APPROVED", "ACTIVE", "OVERDUE"] } } },
+        },
+      }),
       prisma.user.count({ where: { role: "READER", activo: true } }),
       prisma.review.count(),
       prisma.loan.count(),
