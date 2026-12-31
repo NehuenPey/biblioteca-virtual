@@ -54,6 +54,7 @@ const FRONTEND_PAGES = [
   "admin-inventario.html",
   "admin-estadisticas.html",
   "favoritos.html",
+  "perfil.html",
 ];
 
 app.get("/", (req, res) => {
