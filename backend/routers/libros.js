@@ -207,7 +207,7 @@ router.post("/", verificarToken, verificarRol("ADMIN"), async (req, res) => {
               estado: true,
               loans: {
                 where: { estado: { in: ESTADOS_PRESTAMOS_ABIERTOS } },
-                select: { id: true },
+                select: { id: true, estado: true },
               },
             },
           },
@@ -337,6 +337,7 @@ router.put("/:id", verificarToken, verificarRol("ADMIN"), async (req, res) => {
             },
             select: {
               id: true,
+              estado: true,
             },
           },
         },
