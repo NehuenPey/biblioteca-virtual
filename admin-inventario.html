@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Gestión administrativa del inventario de ejemplares de Papiro.">
   <title>Gestión de inventario | Papiro</title>
-  <link rel="stylesheet" href="./assets/css/papiro.css?v=etapa13-inventory-pagination">
+  <link rel="stylesheet" href="./assets/css/papiro.css?v=etapa14-inventory-groups">
   <link rel="stylesheet" href="./assets/css/auth.css?v=etapa90-reader-quality">
 </head>
 <body>
@@ -30,7 +30,7 @@
     <section class="admin-inventario-hero">
       <span class="etiqueta">Panel de administración</span>
       <h1>Gestión de inventario</h1>
-      <p>Consultá el estado de cada ejemplar, ajustá el stock y registrá unidades en mantenimiento o retiradas.</p>
+      <p>Administrá el stock por libro y consultá los ejemplares individuales agrupados por estado cuando lo necesites.</p>
     </section>
 
     <section class="inventario-resumen" aria-label="Resumen del inventario">
@@ -90,7 +90,7 @@
         </form>
 
         <div class="inventario-lista-encabezado">
-          <div><h2>Ejemplares</h2><p id="inventario-cantidad-ejemplares"></p></div>
+          <div><h2>Ejemplares por estado</h2><p id="inventario-cantidad-ejemplares"></p></div>
           <label for="inventario-filtro">Mostrar
             <select id="inventario-filtro">
               <option value="ALL">Todos</option>
@@ -119,6 +119,6 @@
   <script src="./assets/js/libros.js"></script>
   <script src="./assets/js/buscador-global.js"></script>
   <script src="./assets/js/auth.js?v=perfil-v1"></script>
-  <script src="./assets/js/admin-inventario.js?v=etapa13-inventory-pagination"></script>
+  <script src="./assets/js/admin-inventario.js?v=etapa14-inventory-groups"></script>
 </body>
 </html>
