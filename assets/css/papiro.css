@@ -3345,3 +3345,96 @@ main {
     transform: none;
   }
 }
+
+
+/* Inventario: grupos de ejemplares con carga progresiva */
+.inventario-grupo {
+  overflow: hidden;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+}
+
+.inventario-grupo-resumen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 62px;
+  padding: 14px 18px;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.inventario-grupo-resumen::-webkit-details-marker {
+  display: none;
+}
+
+.inventario-grupo-resumen::before {
+  content: '+';
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.inventario-grupo[open] .inventario-grupo-resumen::before {
+  content: '−';
+}
+
+.inventario-grupo-nombre {
+  flex: 1;
+  font-size: .96rem;
+}
+
+.inventario-grupo-cantidad {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: var(--ink);
+  font-size: .8rem;
+  font-weight: 800;
+}
+
+.inventario-grupo-contenido {
+  display: grid;
+  gap: 10px;
+  padding: 0 14px 14px;
+}
+
+.inventario-grupo-contenido .inventario-ejemplar {
+  margin: 0;
+}
+
+.inventario-mostrar-mas {
+  justify-self: center;
+  min-height: 40px;
+  padding: 9px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.inventario-mostrar-mas:hover {
+  background: var(--blue);
+}
+
+.inventario-grupo-resumen:focus-visible,
+.inventario-mostrar-mas:focus-visible {
+  outline: 3px solid #8aa9c8;
+  outline-offset: 3px;
+}
