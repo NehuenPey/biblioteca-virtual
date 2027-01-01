@@ -196,17 +196,74 @@ function crearTarjetaEjemplar(ejemplar) {
   return tarjeta;
 }
 
+const EJEMPLARES_POR_CARGA = 20;
+const ORDEN_ESTADOS_INVENTARIO = ["AVAILABLE", "RESERVED", "LOANED", "MAINTENANCE", "RETIRED"];
+
+function renderizarContenidoGrupoInventario(grupo, ejemplares, cantidadVisible = EJEMPLARES_POR_CARGA) {
+  const contenido = grupo.querySelector(".inventario-grupo-contenido");
+  const anteriores = Number(grupo.dataset.renderizados || 0);
+  const limite = Math.min(cantidadVisible, ejemplares.length);
+  const fragmento = document.createDocumentFragment();
+
+  ejemplares.slice(anteriores, limite).forEach((ejemplar) => {
+    fragmento.appendChild(crearTarjetaEjemplar(ejemplar));
+  });
+
+  if (anteriores === 0) contenido.replaceChildren(fragmento);
+  else contenido.querySelector(".inventario-mostrar-mas")?.remove();
+
+  grupo.dataset.renderizados = String(limite);
+
+  if (limite < ejemplares.length) {
+    const boton = elementoInventario(
+      "button",
+      "inventario-mostrar-mas",
+      `Mostrar más (${ejemplares.length - limite} restantes)`,
+    );
+    boton.type = "button";
+    boton.addEventListener("click", () => {
+      renderizarContenidoGrupoInventario(grupo, ejemplares, Math.min(limite + EJEMPLARES_POR_CARGA, ejemplares.length));
+    });
+    contenido.appendChild(boton);
+  }
+}
+
 function renderizarEjemplaresInventario() {
   const filtro = filtroInventario.value;
   const filtrados = ejemplaresInventario.filter((ejemplar) => filtro === "ALL" || estadoEjemplar(ejemplar) === filtro);
   document.getElementById("inventario-cantidad-ejemplares").textContent =
     `${filtrados.length} de ${ejemplaresInventario.length} ejemplares`;
+
   if (filtrados.length === 0) {
     listaInventario.replaceChildren(elementoInventario("p", "inventario-vacio", "No hay ejemplares para el filtro seleccionado."));
     return;
   }
+
+  const grupos = new Map();
+  for (const estado of ORDEN_ESTADOS_INVENTARIO) grupos.set(estado, []);
+  for (const ejemplar of filtrados) grupos.get(estadoEjemplar(ejemplar))?.push(ejemplar);
+
   const fragmento = document.createDocumentFragment();
-  filtrados.forEach((ejemplar) => fragmento.appendChild(crearTarjetaEjemplar(ejemplar)));
+  for (const estado of ORDEN_ESTADOS_INVENTARIO) {
+    const ejemplares = grupos.get(estado);
+    if (!ejemplares.length) continue;
+
+    const grupo = elementoInventario("details", "inventario-grupo");
+    const encabezado = elementoInventario("summary", "inventario-grupo-resumen");
+    const nombre = elementoInventario("strong", "inventario-grupo-nombre", ETIQUETAS_INVENTARIO[estado]);
+    const cantidad = elementoInventario("span", "inventario-grupo-cantidad", String(ejemplares.length));
+    encabezado.append(nombre, cantidad);
+
+    const contenido = elementoInventario("div", "inventario-grupo-contenido");
+    grupo.append(encabezado, contenido);
+    grupo.addEventListener("toggle", () => {
+      if (grupo.open && grupo.dataset.renderizados === undefined) {
+        renderizarContenidoGrupoInventario(grupo, ejemplares);
+      }
+    });
+    fragmento.appendChild(grupo);
+  }
+
   listaInventario.replaceChildren(fragmento);
 }
 
