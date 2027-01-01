@@ -259,12 +259,15 @@ router.put("/:id", verificarToken, verificarRol("ADMIN"), async (req, res) => {
     "destacado",
   ];
 
+  const cuerpo = req.body && typeof req.body === "object" && !Array.isArray(req.body)
+    ? req.body
+    : {};
   const datos = {};
 
   // Solo aceptar campos permitidos.
   for (const campo of camposPermitidos) {
-    if (Object.prototype.hasOwnProperty.call(req.body, campo)) {
-      datos[campo] = req.body[campo];
+    if (Object.prototype.hasOwnProperty.call(cuerpo, campo)) {
+      datos[campo] = cuerpo[campo];
     }
   }
 
