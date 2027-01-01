@@ -21,23 +21,59 @@ const LONGITUDES_MAXIMAS = {
 // Convierte un registro de PostgreSQL al formato que espera el frontend.
 function formatearLibro(libro) {
   const copias = libro.copies || [];
-  const stock = { total: 0, disponibles: 0, reservados: 0, prestados: 0, mantenimiento: 0 };
+  const stock = {
+    total: 0,
+    disponibles: 0,
+    reservados: 0,
+    prestados: 0,
+    mantenimiento: 0,
+  };
 
   for (const copia of copias) {
-    if (copia.estado !== "RETIRED") stock.total += 1;
+    if (copia.estado !== "RETIRED") {
+      stock.total += 1;
+    }
+
     const estadosPrestamo = new Set(copia.loans.map((prestamo) => prestamo.estado));
-    if (copia.estado === "AVAILABLE" && estadosPrestamo.size === 0) stock.disponibles += 1;
-    if (copia.estado === "AVAILABLE" && (estadosPrestamo.has("PENDING") || estadosPrestamo.has("APPROVED"))) stock.reservados += 1;
-    if (copia.estado === "LOANED" || estadosPrestamo.has("ACTIVE") || estadosPrestamo.has("OVERDUE")) stock.prestados += 1;
-    if (copia.estado === "MAINTENANCE") stock.mantenimiento += 1;
+
+    if (copia.estado === "AVAILABLE" && estadosPrestamo.size === 0) {
+      stock.disponibles += 1;
+    }
+    if (
+      copia.estado === "AVAILABLE" &&
+      (estadosPrestamo.has("PENDING") || estadosPrestamo.has("APPROVED"))
+    ) {
+      stock.reservados += 1;
+    }
+    if (
+      copia.estado === "LOANED" ||
+      estadosPrestamo.has("ACTIVE") ||
+      estadosPrestamo.has("OVERDUE")
+    ) {
+      stock.prestados += 1;
+    }
+    if (copia.estado === "MAINTENANCE") {
+      stock.mantenimiento += 1;
+    }
   }
 
   return {
-    id: libro.id, titulo: libro.titulo, autor: libro.autor, editorial: libro.editorial,
-    isbn: libro.isbn, genero: libro.genero, anio: libro.anio, destacado: libro.destacado,
-    sinopsis: libro.sinopsis, portada: libro.portada, stockRegistrado: copias.length,
-    stockTotal: stock.total, stockDisponible: stock.disponibles, stockReservado: stock.reservados,
-    stockPrestado: stock.prestados, stockMantenimiento: stock.mantenimiento,
+    id: libro.id,
+    titulo: libro.titulo,
+    autor: libro.autor,
+    editorial: libro.editorial,
+    isbn: libro.isbn,
+    genero: libro.genero,
+    anio: libro.anio,
+    destacado: libro.destacado,
+    sinopsis: libro.sinopsis,
+    portada: libro.portada,
+    stockRegistrado: copias.length,
+    stockTotal: stock.total,
+    stockDisponible: stock.disponibles,
+    stockReservado: stock.reservados,
+    stockPrestado: stock.prestados,
+    stockMantenimiento: stock.mantenimiento,
     disponible: stock.disponibles > 0,
   };
 }
