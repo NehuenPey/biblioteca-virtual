@@ -430,11 +430,18 @@ function abrirFormularioAltaLibro() {
     { etiqueta: "Editorial", nombre: "editorial", maxLength: 120 },
     { etiqueta: "ISBN", nombre: "isbn", maxLength: 32 },
     { etiqueta: "Año de publicación", nombre: "anio", tipo: "number", min: 0, max: new Date().getFullYear() + 1 },
-    { etiqueta: "Stock inicial *", nombre: "stock", tipo: "number", requerido: true, min: 0, max: 5000, valor: 1 },
+    { etiqueta: "Cantidad de ejemplares a ingresar *", nombre: "stock", tipo: "number", requerido: true, min: 0, max: 5000, valor: 1 },
   ];
 
   campos.forEach((configuracion) => {
-    form.appendChild(crearCampoAltaLibro(configuracion));
+    const campo = crearCampoAltaLibro(configuracion);
+    if (configuracion.nombre === "stock") {
+      const ayuda = document.createElement("small");
+      ayuda.className = "editor-libro-ayuda-stock";
+      ayuda.textContent = "Indicá cuántas copias físicas recibiste. Papiro creará automáticamente un ejemplar por unidad, con código único y estado disponible.";
+      campo.appendChild(ayuda);
+    }
+    form.appendChild(campo);
   });
 
   const grupoSinopsis = document.createElement("label");
