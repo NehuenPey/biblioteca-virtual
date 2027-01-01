@@ -13,6 +13,9 @@ const detalleInventario = document.getElementById("inventario-detalle");
 const listaInventario = document.getElementById("inventario-lista");
 const filtroInventario = document.getElementById("inventario-filtro");
 const formularioStock = document.getElementById("formulario-stock");
+const formularioIngresoEjemplares = document.getElementById("formulario-ingreso-ejemplares");
+const cantidadIngresoEjemplares = document.getElementById("inventario-ingreso-cantidad");
+const resumenIngresoEjemplares = document.getElementById("inventario-ingreso-resumen");
 
 const ETIQUETAS_INVENTARIO = {
   AVAILABLE: "Disponible",
@@ -292,6 +295,7 @@ async function cargarEjemplaresInventario() {
     document.getElementById("inventario-stock-desglose").textContent =
       `${datos.stockDisponible ?? 0} disponibles · ${datos.stockReservado ?? 0} reservados · ${datos.stockPrestado ?? 0} prestados · ${datos.stockMantenimiento ?? 0} en mantenimiento`;
     document.getElementById("inventario-stock-objetivo").value = String(datos.stockTotal ?? libro.stockTotal ?? 0);
+    actualizarResumenIngresoEjemplares();
     renderizarEjemplaresInventario();
     mostrarMensajeInventario("");
   } catch (error) {
@@ -318,6 +322,49 @@ async function cambiarEstadoEjemplar(ejemplar, nuevoEstado, boton) {
   } catch (error) {
     mostrarMensajeInventario(error.message, "error");
     boton.disabled = false;
+  }
+}
+
+function actualizarResumenIngresoEjemplares() {
+  const actual = Number(document.getElementById("inventario-stock-total").textContent) || 0;
+  const cantidad = Number(cantidadIngresoEjemplares.value);
+  const valido = Number.isInteger(cantidad) && cantidad > 0 && actual + cantidad <= 5000;
+  resumenIngresoEjemplares.textContent = valido
+    ? `El stock pasará de ${actual} a ${actual + cantidad} ejemplares. Todos los nuevos ejemplares ingresarán como disponibles.`
+    : "La cantidad debe ser un entero mayor que cero y el stock final no puede superar 5000.";
+  resumenIngresoEjemplares.classList.toggle("inventario-ingreso-error", !valido);
+}
+
+async function registrarIngresoEjemplares(evento) {
+  evento.preventDefault();
+  if (!libroSeleccionado || cargandoInventario || !formularioIngresoEjemplares.reportValidity()) return;
+  const cantidad = Number(cantidadIngresoEjemplares.value);
+  const actual = Number(document.getElementById("inventario-stock-total").textContent);
+  const nuevoTotal = actual + cantidad;
+  if (!Number.isInteger(cantidad) || cantidad < 1 || nuevoTotal > 5000) {
+    mostrarMensajeInventario("La cantidad ingresada no es válida o supera el máximo de 5000 ejemplares.", "error");
+    return;
+  }
+  if (!window.confirm(`Vas a registrar ${cantidad} ejemplares nuevos de "${libroSeleccionado.titulo}". El stock pasará de ${actual} a ${nuevoTotal}. Se crearán códigos correlativos y quedarán disponibles. ¿Continuar?`)) return;
+  const boton = formularioIngresoEjemplares.querySelector('button[type="submit"]');
+  cargandoInventario = true;
+  boton.disabled = true;
+  boton.textContent = "Registrando…";
+  try {
+    const resultado = await peticionInventario(`/api/libros/${encodeURIComponent(libroSeleccionado.id)}/stock`, {
+      method: "PUT",
+      body: JSON.stringify({ cantidad: nuevoTotal }),
+    });
+    cantidadIngresoEjemplares.value = "1";
+    await recargarInventario();
+    mostrarMensajeInventario(`Ingreso registrado: ${resultado.agregados} ejemplares agregados. El stock ahora es de ${resultado.total}.`, "exito");
+    actualizarResumenIngresoEjemplares();
+  } catch (error) {
+    mostrarMensajeInventario(error.message, "error");
+  } finally {
+    cargandoInventario = false;
+    boton.disabled = false;
+    boton.textContent = "Registrar ingreso";
   }
 }
 
@@ -405,6 +452,8 @@ botonPaginaSiguiente.addEventListener("click", () => {
 });
 filtroInventario.addEventListener("change", renderizarEjemplaresInventario);
 formularioStock.addEventListener("submit", guardarStockInventario);
+formularioIngresoEjemplares.addEventListener("submit", registrarIngresoEjemplares);
+cantidadIngresoEjemplares.addEventListener("input", actualizarResumenIngresoEjemplares);
 document.getElementById("inventario-actualizar").addEventListener("click", async () => {
   try {
     await recargarInventario();
