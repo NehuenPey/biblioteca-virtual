@@ -19,6 +19,18 @@ test("recorre todos los elementos en lotes y avanza por el último ID", async ()
   assert.deepEqual(cursores, [null, 3, 6]);
 });
 
+test("procesa cada lote completo cuando se proporciona procesarLote", async () => {
+  const datos = Array.from({ length: 5 }, (_, i) => ({ id: i + 1 }));
+  const lotes = [];
+  const total = await recorrerEnLotes({
+    tamanoLote: 2,
+    obtenerLote: async (cursor, take) => datos.filter(({ id }) => cursor === null || id > cursor).slice(0, take),
+    procesarLote: async (lote) => { lotes.push(lote.map(({ id }) => id)); },
+  });
+  assert.equal(total, 5);
+  assert.deepEqual(lotes, [[1, 2], [3, 4], [5]]);
+});
+
 test("un lote vacío termina sin procesar elementos", async () => {
   let procesados = 0;
   const total = await recorrerEnLotes({
