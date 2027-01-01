@@ -3438,3 +3438,12 @@ main {
   outline: 3px solid #8aa9c8;
   outline-offset: 3px;
 }
+
+
+/* Recepción de nuevas copias en lote */
+.inventario-ingreso-form { border-color: #d9e4d6; background: #fbfdf9; }
+.inventario-ingreso-form h3 { margin: 5px 0 6px; color: var(--ink); font-size: 1.12rem; }
+.inventario-ingreso-form > div:first-child > p { max-width: 680px; margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.55; }
+.inventario-ingreso-resumen { margin: 0; color: #55734e; font-size: .78rem; font-weight: 700; }
+.inventario-ingreso-resumen.inventario-ingreso-error { color: #a32c2c; }
+.editor-libro-ayuda-stock { display: block; margin-top: 5px; color: var(--muted); font-size: .72rem; line-height: 1.5; }
