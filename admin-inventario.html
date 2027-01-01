@@ -89,6 +89,20 @@
           <p>Al aumentar se crean ejemplares nuevos. Al reducir, solo se retiran ejemplares disponibles; los préstamos y el historial se conservan.</p>
         </form>
 
+        <form id="formulario-ingreso-ejemplares" class="inventario-stock-form inventario-ingreso-form">
+          <div>
+            <span class="inventario-subtitulo">Nueva recepción</span>
+            <h3>Registrar ingreso de ejemplares</h3>
+            <p>Indicá cuántas copias recibiste de esta edición. Papiro generará automáticamente un código único para cada ejemplar.</p>
+          </div>
+          <label for="inventario-ingreso-cantidad">Cantidad de ejemplares recibidos</label>
+          <div class="inventario-stock-controles">
+            <input id="inventario-ingreso-cantidad" name="cantidadIngreso" type="number" min="1" max="5000" step="1" value="1" required>
+            <button type="submit" class="admin-boton-principal">Registrar ingreso</button>
+          </div>
+          <p id="inventario-ingreso-resumen" class="inventario-ingreso-resumen" aria-live="polite"></p>
+        </form>
+
         <div class="inventario-lista-encabezado">
           <div><h2>Ejemplares por estado</h2><p id="inventario-cantidad-ejemplares"></p></div>
           <label for="inventario-filtro">Mostrar
@@ -119,6 +133,6 @@
   <script src="./assets/js/libros.js"></script>
   <script src="./assets/js/buscador-global.js"></script>
   <script src="./assets/js/auth.js?v=perfil-v1"></script>
-  <script src="./assets/js/admin-inventario.js?v=etapa14-inventory-groups"></script>
+  <script src="./assets/js/admin-inventario.js?v=etapa15-bulk-intake"></script>
 </body>
 </html>
