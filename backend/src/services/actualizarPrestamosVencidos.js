@@ -18,14 +18,20 @@ async function notificarVencimientosProximos(ahora) {
       take,
       select: { id: true, userId: true, bookCopy: { select: { book: { select: { titulo: true } } } } },
     }),
-    procesarItem: async (prestamo) => {
-      const anterior = await prisma.notification.findFirst({
-        where: { type: "LOAN_DUE_SOON", entidadTipo: "LOAN", entidadId: prestamo.id },
-        select: { id: true },
+    procesarLote: async (prestamos) => {
+      const ids = prestamos.map(({ id }) => id);
+      const existentes = await prisma.notification.findMany({
+        where: {
+          type: "LOAN_DUE_SOON",
+          entidadTipo: "LOAN",
+          entidadId: { in: ids },
+        },
+        select: { entidadId: true },
       });
-      if (anterior) return;
-      try {
-        await crearNotificacion({
+      const yaNotificados = new Set(existentes.map(({ entidadId }) => entidadId));
+      const nuevos = prestamos
+        .filter(({ id }) => !yaNotificados.has(id))
+        .map((prestamo) => ({
           userId: prestamo.userId,
           type: "LOAN_DUE_SOON",
           titulo: "Préstamo próximo a vencer",
@@ -33,9 +39,12 @@ async function notificarVencimientosProximos(ahora) {
           entidadTipo: "LOAN",
           entidadId: prestamo.id,
           dedupeKey: `loan:${prestamo.id}:due-soon`,
-        });
+        }));
+      if (!nuevos.length) return;
+      try {
+        await prisma.notification.createMany({ data: nuevos, skipDuplicates: true });
       } catch (error) {
-        console.error("No se pudo notificar el próximo vencimiento:", error);
+        console.error("No se pudieron crear las notificaciones de próximos vencimientos:", error);
       }
     },
   });
