@@ -6,6 +6,13 @@ const { notificarAdministradores } = require("../src/services/notificaciones");
 
 const router = express.Router();
 
+const crearRateLimiter = require("../middlewares/rateLimiter");
+const limitarConsultasPublicas = crearRateLimiter({
+  windowMs: 60 * 1000,
+  max: 120,
+  mensaje: "Se alcanzó el límite de consultas. Esperá un minuto e intentá nuevamente.",
+});
+
 const incluirUsuario = {
   user: {
     select: {
@@ -39,7 +46,7 @@ function validarDatosResena(datos, parcial = false) {
 }
 
 // GET /api/resenas/libro/:bookId — reseñas públicas de un libro.
-router.get("/libro/:bookId", async (req, res) => {
+router.get("/libro/:bookId", limitarConsultasPublicas, async (req, res) => {
   try {
     const { bookId } = req.params;
     const libro = await prisma.book.findUnique({
