@@ -1,5 +1,9 @@
 require("dotenv").config();
 
+const { validarEntorno } = require("./src/config/validarEntorno");
+const { advertencias } = validarEntorno();
+advertencias.forEach((mensaje) => console.warn(`[Configuración] ${mensaje}`));
+
 const express = require("express");
 const path = require("path");
 const prisma = require("./src/config/database");
