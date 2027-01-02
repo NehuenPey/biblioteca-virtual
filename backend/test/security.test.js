@@ -142,9 +142,11 @@ test("la configuración de producción rechaza un JWT_SECRET ausente o débil", 
   assert.equal(esSecretoJWTValido("una-clave-de-produccion-segura-con-mas-de-32-bytes"), true);
 });
 
-test("la configuración de desarrollo advierte si falta un JWT_SECRET seguro", () => {
-  const resultado = validarEntorno({ NODE_ENV: "development", JWT_SECRET: "corto" });
-  assert.equal(resultado.advertencias.length, 1);
+test("la configuración rechaza un JWT_SECRET débil también en desarrollo", () => {
+  assert.throws(
+    () => validarEntorno({ NODE_ENV: "development", JWT_SECRET: "corto" }),
+    /JWT_SECRET es obligatorio/,
+  );
 });
 
 test("las cabeceras incluyen una CSP que bloquea scripts y marcos externos", () => {
