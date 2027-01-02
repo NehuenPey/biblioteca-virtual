@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 
 const crearRateLimiter = require("../middlewares/rateLimiter");
 const securityHeaders = require("../middlewares/securityHeaders");
+const { validarEntorno, esSecretoJWTValido } = require("../src/config/validarEntorno");
 const { obtenerParametrosPaginacion } = require("../src/utils/paginacionPrestamos");
 
 function crearResponse() {
@@ -126,4 +127,53 @@ test("el rate limiter valida el límite de entradas", () => {
     () => crearRateLimiter({ maxEntries: 1.5 }),
     /maxEntries debe ser un entero positivo/,
   );
+});
+
+
+test("la configuración de producción rechaza un JWT_SECRET ausente o débil", () => {
+  assert.throws(
+    () => validarEntorno({ NODE_ENV: "production", JWT_SECRET: "corto" }),
+    /JWT_SECRET debe estar configurado/,
+  );
+  assert.throws(
+    () => validarEntorno({ NODE_ENV: "production" }),
+    /JWT_SECRET debe estar configurado/,
+  );
+  assert.equal(esSecretoJWTValido("una-clave-de-produccion-segura-con-mas-de-32-bytes"), true);
+});
+
+test("la configuración de desarrollo advierte si falta un JWT_SECRET seguro", () => {
+  const resultado = validarEntorno({ NODE_ENV: "development", JWT_SECRET: "corto" });
+  assert.equal(resultado.advertencias.length, 1);
+});
+
+test("las cabeceras incluyen una CSP que bloquea scripts y marcos externos", () => {
+  const res = crearResponse();
+  securityHeaders({ secure: false }, res, () => {});
+  assert.match(res.headers["Content-Security-Policy"], /script-src 'self'/);
+  assert.match(res.headers["Content-Security-Policy"], /object-src 'none'/);
+  assert.match(res.headers["Content-Security-Policy"], /frame-ancestors 'none'/);
+});
+
+test("el rate limiter no expulsa ventanas activas al alcanzar su capacidad", () => {
+  let ahora = 1000;
+  const limitar = crearRateLimiter({
+    windowMs: 60_000,
+    max: 5,
+    maxEntries: 1,
+    now: () => ahora,
+  });
+  const primera = crearResponse();
+  limitar({ ip: "192.0.2.40" }, primera, () => {});
+  assert.equal(primera.statusCode, 200);
+
+  const segunda = crearResponse();
+  limitar({ ip: "192.0.2.41" }, segunda, () => {});
+  assert.equal(segunda.statusCode, 429);
+  assert.equal(segunda.headers["Retry-After"], "60");
+
+  ahora += 60_001;
+  const renovada = crearResponse();
+  limitar({ ip: "192.0.2.41" }, renovada, () => {});
+  assert.equal(renovada.statusCode, 200);
 });
