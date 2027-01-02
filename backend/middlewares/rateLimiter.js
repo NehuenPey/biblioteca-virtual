@@ -21,7 +21,6 @@ function crearRateLimiter({
     throw new Error("maxEntries debe ser un entero positivo.");
   }
 
-  // Cada limitador mantiene su propia ventana para no mezclar políticas.
   const ventanas = new Map();
 
   return (req, res, next) => {
@@ -30,19 +29,30 @@ function crearRateLimiter({
     let ventana = ventanas.get(clave);
 
     if (!ventana || ventana.resetAt <= ahora) {
+      if (!ventana && ventanas.size >= maxEntries) {
+        limpiarVentanasExpiradas(ventanas, ahora);
+      }
+
+      if (!ventana && ventanas.size >= maxEntries) {
+        let proximoReinicio = Infinity;
+        for (const item of ventanas.values()) {
+          if (item.resetAt < proximoReinicio) proximoReinicio = item.resetAt;
+        }
+        const segundosRestantes = Math.max(1, Math.ceil((proximoReinicio - ahora) / 1000));
+        res.setHeader("RateLimit-Limit", String(max));
+        res.setHeader("RateLimit-Remaining", "0");
+        res.setHeader("RateLimit-Reset", String(segundosRestantes));
+        res.setHeader("Retry-After", String(segundosRestantes));
+        return res.status(429).json({
+          error: "El servicio está recibiendo demasiadas solicitudes. Esperá unos minutos e intentá nuevamente.",
+        });
+      }
+
       ventana = { count: 0, resetAt: ahora + windowMs };
       ventanas.set(clave, ventana);
     }
 
     ventana.count += 1;
-
-    if (ventanas.size > maxEntries) {
-      limpiarVentanasExpiradas(ventanas, ahora);
-      while (ventanas.size > maxEntries) {
-        ventanas.delete(ventanas.keys().next().value);
-      }
-    }
-
     const restantes = Math.max(0, max - ventana.count);
     const segundosRestantes = Math.max(1, Math.ceil((ventana.resetAt - ahora) / 1000));
 
