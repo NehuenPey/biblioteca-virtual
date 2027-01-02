@@ -17,9 +17,15 @@ const limitarIntentosLogin = crearRateLimiter({
   mensaje: "Demasiados intentos de inicio de sesión. Esperá 15 minutos antes de volver a intentarlo.",
 });
 
+const limitarRegistros = crearRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  mensaje: "Se alcanzó el límite de registros desde esta conexión. Esperá una hora e intentá nuevamente.",
+});
+
 // POST /api/auth/registro
 // Registra un nuevo usuario con rol READER.
-router.post("/registro", async (req, res) => {
+router.post("/registro", limitarRegistros, async (req, res) => {
   try {
     const { nombre, apellido, email, password } = req.body ?? {};
 
