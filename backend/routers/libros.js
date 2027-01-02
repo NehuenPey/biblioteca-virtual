@@ -6,6 +6,13 @@ const validarPortada = require("../src/utils/validarPortada");
 
 const router = express.Router();
 
+const crearRateLimiter = require("../middlewares/rateLimiter");
+const limitarConsultasPublicas = crearRateLimiter({
+  windowMs: 60 * 1000,
+  max: 120,
+  mensaje: "Se alcanzó el límite de consultas. Esperá un minuto e intentá nuevamente.",
+});
+
 const ESTADOS_PRESTAMOS_ABIERTOS = ["PENDING", "APPROVED", "ACTIVE", "OVERDUE"];
 
 const LONGITUDES_MAXIMAS = {
@@ -80,7 +87,7 @@ function formatearLibro(libro) {
 
 // GET /api/libros
 // Obtiene todos los libros desde PostgreSQL.
-router.get("/", async (req, res) => {
+router.get("/", limitarConsultasPublicas, async (req, res) => {
   const libros = await prisma.book.findMany({
     include: {
       copies: {
@@ -110,7 +117,7 @@ router.get("/", async (req, res) => {
 
 // GET /api/libros/:id
 // Obtiene un libro específico por su ID.
-router.get("/:id", async (req, res) => {
+router.get("/:id", limitarConsultasPublicas, async (req, res) => {
   const { id } = req.params;
 
   const libro = await prisma.book.findUnique({
