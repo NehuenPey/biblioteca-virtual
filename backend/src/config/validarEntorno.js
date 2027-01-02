@@ -9,20 +9,13 @@ function esSecretoJWTValido(secret) {
 }
 
 function validarEntorno(env = process.env) {
-  const errores = [];
-  const advertencias = [];
-
   if (!esSecretoJWTValido(env.JWT_SECRET)) {
-    const mensaje = "JWT_SECRET debe estar configurado con al menos 32 bytes y no puede ser un valor de ejemplo.";
-    if (env.NODE_ENV === "production") errores.push(mensaje);
-    else advertencias.push(mensaje);
+    throw new Error(
+      "Configuración de entorno inválida: JWT_SECRET es obligatorio y debe tener al menos 32 bytes. Generá un secreto aleatorio y configurá uno distinto en cada entorno.",
+    );
   }
 
-  if (errores.length) {
-    throw new Error(`Configuración de entorno inválida: ${errores.join(" ")}`);
-  }
-
-  return { advertencias };
+  return { advertencias: [] };
 }
 
 module.exports = { validarEntorno, esSecretoJWTValido };
