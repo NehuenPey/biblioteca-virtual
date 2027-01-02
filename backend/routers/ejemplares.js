@@ -5,6 +5,13 @@ const verificarRol = require("../middlewares/verificarRol");
 
 const router = express.Router();
 
+const crearRateLimiter = require("../middlewares/rateLimiter");
+const limitarConsultasPublicas = crearRateLimiter({
+  windowMs: 60 * 1000,
+  max: 120,
+  mensaje: "Se alcanzó el límite de consultas. Esperá un minuto e intentá nuevamente.",
+});
+
 const ESTADOS_PERMITIDOS = ["AVAILABLE", "MAINTENANCE", "RETIRED"];
 const ESTADOS_CON_PRESTAMO = ["PENDING", "APPROVED", "ACTIVE", "OVERDUE"];
 
@@ -140,7 +147,7 @@ router.put(
 
 // GET /api/libros/:id/ejemplares
 // Obtiene todos los ejemplares asociados a un libro.
-router.get("/libros/:id/ejemplares", async (req, res) => {
+router.get("/libros/:id/ejemplares", limitarConsultasPublicas, async (req, res) => {
   const { id: bookId } = req.params;
 
   // Verificar que el libro exista.
