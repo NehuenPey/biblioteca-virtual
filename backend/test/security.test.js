@@ -79,7 +79,7 @@ test("las cabeceras de seguridad se agregan antes de continuar", () => {
   assert.equal(res.headers["X-Frame-Options"], "DENY");
   assert.equal(res.headers["Referrer-Policy"], "strict-origin-when-cross-origin");
   assert.equal(res.headers["Permissions-Policy"], "camera=(), microphone=(), geolocation=()");
-  assert.equal(res.headers["Strict-Transport-Security"], "max-age=31536000");
+  assert.equal(res.headers["Strict-Transport-Security"], "max-age=31536000; includeSubDomains");
   assert.equal(res.headers["X-Permitted-Cross-Domain-Policies"], "none");
 });
 
@@ -133,11 +133,11 @@ test("el rate limiter valida el límite de entradas", () => {
 test("la configuración de producción rechaza un JWT_SECRET ausente o débil", () => {
   assert.throws(
     () => validarEntorno({ NODE_ENV: "production", JWT_SECRET: "corto" }),
-    /JWT_SECRET debe estar configurado/,
+    /JWT_SECRET es obligatorio y debe tener al menos 32 bytes/,
   );
   assert.throws(
     () => validarEntorno({ NODE_ENV: "production" }),
-    /JWT_SECRET debe estar configurado/,
+    /JWT_SECRET es obligatorio y debe tener al menos 32 bytes/,
   );
   assert.equal(esSecretoJWTValido("una-clave-de-produccion-segura-con-mas-de-32-bytes"), true);
 });
